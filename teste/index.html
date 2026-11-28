@@ -149,14 +149,14 @@ async function qr(){
   set('qr','…','Câmera aberta, procurando QR…');
   const bd=new BarcodeDetector({formats:['qr_code']});const t0=Date.now();
   const loop=async()=>{
-    try{const c=await bd.detect(v);if(c.length){set('qr','✔','Leu um QR: "'+c[0].rawValue.slice(0,60)+'"');stream.getTracks().forEach(t=>t.stop());v.hidden=true;return}}catch(e){}
+    try{const c=await bd.detect(v);if(c.length){set('qr','✔','Leu um QR ('+c[0].rawValue.length+' caracteres; o conteúdo não é mostrado).');stream.getTracks().forEach(t=>t.stop());v.hidden=true;return}}catch(e){}
     if(Date.now()-t0>30000){set('qr','…','Câmera e leitor existem, mas não achei QR em 30 s.');stream.getTracks().forEach(t=>t.stop());return}
     requestAnimationFrame(loop);
   };loop();
 }
 
 async function compartilhar(){
-  const f=new File([JSON.stringify({teste:true,hora:new Date().toISOString()})],'teste-trilha.json',{type:'application/json'});
+  const f=new File(['teste da trilha '+new Date().toISOString()],'teste-trilha.txt',{type:'text/plain'});
   if(!navigator.canShare||!navigator.canShare({files:[f]}))return set('share','✘','Este navegador não compartilha arquivos.');
   try{await navigator.share({files:[f],title:'Teste da trilha'});set('share','✔','Enviado (ou a lista abriu e você escolheu um destino).')}
   catch(e){set('share',e.name==='AbortError'?'✔':'✘',e.name==='AbortError'?'A lista de compartilhar abriu (você cancelou). Apareceu Quick Share ou Bluetooth? Diga na conversa.':e.name+': '+e.message)}
