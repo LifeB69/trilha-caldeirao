@@ -1,0 +1,13 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teste do mapa</title><style>html,body{margin:0;height:100%;background:#000}canvas{width:100%;height:calc(100% - 50px);display:block;touch-action:none}div{height:50px;display:flex;gap:6px;padding:6px}button{flex:1}</style></head>
+<body><canvas id="c"></canvas><div><button data-g="0">0°</button><button data-g="45">45°</button><button data-g="90">90°</button><button id="tema">tema</button></div>
+<script type="module">
+import { criarMapa } from '../js/ui/mapa.js';
+const t = await (await fetch('../dados/trilha.json')).json();
+const m = criarMapa(document.getElementById('c'), t); window.mapa = m;
+requestAnimationFrame(() => m.encaixar());
+m.setCamadas({ eu: { p: [t.principal.pts[500][0], t.principal.pts[500][1]], acc: 12, rumo: 80 }, destaque: 'A13' });
+document.querySelectorAll('[data-g]').forEach((b) => b.onclick = () => { m.setGiro(+b.dataset.g); m.encaixar(); });
+let claro = false; document.getElementById('tema').onclick = () => m.setTema((claro = !claro) ? 'claro' : 'escuro');
+m.on('norte', () => { m.setGiro(0); });
+</script></body></html>
