@@ -59,7 +59,7 @@ testes/*.test.mjs
 
 ---
 
-### Tarefa 1: Gerador de dados da trilha
+### Task 1 (Tarefa 1): Gerador de dados da trilha
 
 **Arquivos:**
 - Criar: `ferramentas/gerar-dados.mjs`, `dados/trilha.json`, `dados/relevo.json`
@@ -107,7 +107,7 @@ testes/*.test.mjs
 - [ ] **Passo 4:** `node ferramentas/gerar-dados.mjs && node --test testes/dados.test.mjs` deve PASSAR.
 - [ ] **Passo 5:** commit `"Dados da trilha v2: principal com a A9 por cima, alternativas, relevo ANADEM"`.
 
-### Tarefa 2: Geometria e relevo (`geo.js`, `relevo.js`)
+### Task 2 (Tarefa 2): Geometria e relevo (`geo.js`, `relevo.js`)
 
 **Arquivos:** criar `js/nucleo/geo.js` e `js/nucleo/relevo.js`. Teste: `testes/geo.test.mjs`.
 
@@ -129,7 +129,7 @@ testes/*.test.mjs
   - `subidaHisterese([0, 1, 0, 1, 0, 5, 3, 8])` dá `sobe` = 8 (os ±1 não contam).
 - [ ] **Passo 2:** rodar e ver falhar. **Passo 3:** implementar. **Passo 4:** `node --test testes/geo.test.mjs` deve PASSAR. **Passo 5:** commit.
 
-### Tarefa 3: Ritmo e previsão (`ritmo.js`)
+### Task 3 (Tarefa 3): Ritmo e previsão (`ritmo.js`)
 
 **Arquivos:** criar `js/nucleo/ritmo.js`. Teste: `testes/ritmo.test.mjs`.
 
@@ -189,7 +189,7 @@ testes/*.test.mjs
 
 Decisão: o reajuste de α/β depois da caminhada (R§3, regressão) fica para depois da trilha: antes dela não existe nenhuma gravação para ajustar. α e β usam os valores de partida.
 
-### Tarefa 4: GPS: filtro, distância, paradas e trechos (`gps.js`)
+### Task 4 (Tarefa 4): GPS: filtro, distância, paradas e trechos (`gps.js`)
 
 **Arquivos:** criar `js/nucleo/gps.js`. Teste: `testes/gps.test.mjs`.
 
@@ -213,7 +213,7 @@ Decisão: o reajuste de α/β depois da caminhada (R§3, regressão) fica para d
   - `buraco de tempo fecha o trecho`: um intervalo de 120 s sem fixo não gera `mov` com velocidade nesse intervalo.
 - [ ] **Passos 2–5.**
 
-### Tarefa 5: Rota: projeção, curvas, sentido e fora da rota (`rota.js`)
+### Task 5 (Tarefa 5): Rota: projeção, curvas, sentido e fora da rota (`rota.js`)
 
 **Arquivos:** criar `js/nucleo/rota.js`. Teste: `testes/rota.test.mjs`.
 
@@ -235,7 +235,7 @@ Decisão: o reajuste de α/β depois da caminhada (R§3, regressão) fica para d
   - Com `dAnterior` = 1000, um ponto equidistante de dois ramos fica perto de 1000.
 - [ ] **Passos 2–5.**
 
-### Tarefa 6: Esforço e ranking (`esforco.js`)
+### Task 6 (Tarefa 6): Esforço e ranking (`esforco.js`)
 
 **Arquivos:** criar `js/nucleo/esforco.js`. Teste: `testes/esforco.test.mjs`.
 
@@ -263,7 +263,7 @@ Decisão: o reajuste de α/β depois da caminhada (R§3, regressão) fica para d
   - **dez pessoas (`ranking de dez`):** 10 pessoas sintéticas com perfis variados e trechos da simulação dão ranking com 10 itens, ordenado, com empates simétricos (se A empata com B, B empata com A).
 - [ ] **Passos 2–5.**
 
-### Tarefa 7: Rotas descobertas (`descoberta.js`)
+### Task 7 (Tarefa 7): Rotas descobertas (`descoberta.js`)
 
 **Arquivos:** criar `js/nucleo/descoberta.js`. Teste: `testes/descoberta.test.mjs`.
 
@@ -289,7 +289,7 @@ Decisão: o reajuste de α/β depois da caminhada (R§3, regressão) fica para d
   - `juntar` com um pedaço de 60 m afastado 40 m dá `media` nula ou parcial, e `separados.length === 1`.
 - [ ] **Passos 2–5.**
 
-### Tarefa 8: Pacote de troca (`pacote.js`)
+### Task 8 (Tarefa 8): Pacote de troca (`pacote.js`)
 
 **Arquivos:** criar `js/nucleo/pacote.js`. Teste: `testes/pacote.test.mjs`.
 
@@ -309,7 +309,7 @@ Decisão: o reajuste de α/β depois da caminhada (R§3, regressão) fica para d
   - **dez pacotes (`troca entre dez`):** 10 autores, cada um com perfil, 2 caminhadas (ida e volta, ~2000 pontos reamostrados) e 1 descoberta. Juntar os 10 pacotes em qualquer ordem dá o mesmo resultado; repassar um pacote que já chegou não duplica nada. Para cada pacote, registrar o número de QRs e conferir que fica ≤ 40.
 - [ ] **Passos 2–5.** (O Node 22 tem `CompressionStream`.)
 
-### Tarefa 9: Mapa em canvas com giro (`mapa.js`)
+### Task 9 (Tarefa 9): Mapa em canvas com giro (`mapa.js`)
 
 **Arquivos:** criar `js/ui/mapa.js`. Teste no navegador (Passo 4).
 
@@ -323,7 +323,7 @@ Decisão: o reajuste de α/β depois da caminhada (R§3, regressão) fica para d
 - [ ] **Passo 2:** no painel de navegador: as linhas aparecem; com giro de 90°, o Caldeirão (a leste do Início) fica no topo; os rótulos legíveis; sem erros no console.
 - [ ] **Passo 3:** commit.
 
-### Tarefa 10: App: GPS, painel, previsão, giro, offline (M1 + M2)
+### Task 10 (Tarefa 10): App: GPS, painel, previsão, giro, offline (M1 + M2)
 
 **Arquivos:**
 - Criar: `js/ui/armazem.js`, `js/ui/app.js`, `app.css`.
@@ -363,7 +363,7 @@ Decisão: o reajuste de α/β depois da caminhada (R§3, regressão) fica para d
 - [ ] **Passo 4:** revisão de código (superpowers:requesting-code-review) das Tarefas 1–10; corrigir.
 - [ ] **Passo 5:** conferir que não há dado pessoal, fazer commit e `git push`. Conferir no ar (`curl` 200 em `/`, `/sw.js` e `/dados/trilha.json`). **Avisar o dono: M1 + M2 no ar.**
 
-### Tarefa 11: Perfil com histórico (M4)
+### Task 11 (Tarefa 11): Perfil com histórico (M4)
 
 **Arquivos:** criar `js/ui/telas.js` (só o perfil); modificar `js/ui/app.js` (menu).
 
@@ -380,7 +380,7 @@ Decisão: o reajuste de α/β depois da caminhada (R§3, regressão) fica para d
 - [ ] **Passo 2:** no painel: criar o perfil, editar e conferir o histórico com 2 versões datadas; recarregar e conferir que persiste.
 - [ ] **Passo 3:** commit.
 
-### Tarefa 12: Rotas descobertas na interface (M3)
+### Task 12 (Tarefa 12): Rotas descobertas na interface (M3)
 
 **Arquivos:** modificar `js/ui/app.js` e `js/ui/telas.js`.
 
@@ -397,7 +397,7 @@ Decisão: o reajuste de α/β depois da caminhada (R§3, regressão) fica para d
 - [ ] **Passo 2:** no painel com `?sim=1&desvio=1`: o gerador sai 300 m da linha na fazenda; conferir que a descoberta é criada, aparece azul e, na volta simulada, é juntada (passagens = 2).
 - [ ] **Passo 3:** commit.
 
-### Tarefa 13: Troca de dados e grupo (M5)
+### Task 13 (Tarefa 13): Troca de dados e grupo (M5)
 
 **Arquivos:** criar `vendor/lean-qr.mjs` (de `npm pack lean-qr`, cópia do ESM com a licença MIT no topo); modificar `js/ui/telas.js` e `js/ui/app.js`.
 
@@ -419,7 +419,7 @@ Decisão: o reajuste de α/β depois da caminhada (R§3, regressão) fica para d
   - o menu Grupo aparece só depois da troca.
 - [ ] **Passo 3:** revisão de código das Tarefas 11–13; corrigir; conferir que não há dado pessoal; commit; push; conferir no ar. **Avisar o dono.**
 
-### Tarefa 14: Verificação final
+### Task 14 (Tarefa 14): Verificação final
 
 - [ ] **Revisão final, um agente por tarefa** (pedido do dono): um revisor novo para cada uma das Tarefas 1–13, em paralelo, cada um com o projeto, o plano e só os arquivos da sua tarefa. Corrigir o que for confirmado.
 
