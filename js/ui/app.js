@@ -31,7 +31,7 @@ async function carregar() {
   S.trilha = trilha; S.relevo = criarRelevo(relevoJson);
   S.linhaBase = criarLinha(trilha.principal.pts); S.linha = S.linhaBase;
   S.alts = trilha.alternativas.map((a) => ({ id: a.id, nome: a.nome, linha: criarLinha(a.pts) }));
-  S.db = await abrir();
+  S.db = await abrir(SIM ? 'trilha-simulacao' : 'trilha');   // a simulação nunca mistura com os dados reais
   S.autor = await S.db.conf('autor', null);
   if (!S.autor) { S.autor = crypto.randomUUID(); await S.db.setConf('autor', S.autor); }
   S.sentido = await S.db.conf('sentido', 'ida');

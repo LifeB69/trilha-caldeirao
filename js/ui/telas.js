@@ -53,4 +53,7 @@ async function apagar(api) {
   api.desligarGps(); await api.S.db.apagarTudo(); location.reload();
 }
 
-export function iniciarExtras() {}
+export async function iniciarExtras(api) {
+  const { iniciarPerfil } = await import('./perfil.js');
+  iniciarPerfil(api);
+}

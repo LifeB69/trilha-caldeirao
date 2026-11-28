@@ -2,7 +2,7 @@
 const VERSAO = 'trilha-v2-1';
 const ARQUIVOS = [
   './', 'index.html', 'app.css', 'manifest.json',
-  'js/ui/app.js', 'js/ui/mapa.js', 'js/ui/armazem.js', 'js/ui/dialogo.js', 'js/ui/telas.js',
+  'js/ui/app.js', 'js/ui/mapa.js', 'js/ui/armazem.js', 'js/ui/dialogo.js', 'js/ui/telas.js', 'js/ui/perfil.js',
   'js/nucleo/geo.js', 'js/nucleo/relevo.js', 'js/nucleo/rota.js', 'js/nucleo/gps.js', 'js/nucleo/ritmo.js',
   'js/nucleo/esforco.js', 'js/nucleo/descoberta.js', 'js/nucleo/pacote.js',
   'dados/trilha.json', 'dados/relevo.json',
