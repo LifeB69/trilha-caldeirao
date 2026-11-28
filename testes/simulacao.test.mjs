@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { vBase, faixa, FAIXAS, cansaco, kPerfil, Aprendiz, EstadoCansaco, Paradas, prever } from '../js/nucleo/ritmo.js';
 import { FiltroGps, Segmentador } from '../js/nucleo/gps.js';
-import { xy, ll, maisProximo } from '../js/nucleo/geo.js';
+import { xy, ll } from '../js/nucleo/geo.js';
 import { rng } from './util/aleatorio.mjs';
+import { criarLinha, projetar as projetarR, pecas as pecasR } from '../js/nucleo/rota.js';
 
 const trilha = JSON.parse(readFileSync(new URL('../dados/trilha.json', import.meta.url)));
 const pts = trilha.principal.pts, LEN = trilha.principal.len;
@@ -16,24 +17,9 @@ function emD(d) {
   const i = idx(d), t = (d - CUM[i]) / ((CUM[i + 1] - CUM[i]) || 1);
   return { xy: [XY[i][0] + (XY[i + 1][0] - XY[i][0]) * t, XY[i][1] + (XY[i + 1][1] - XY[i][1]) * t], G: pts[i][4], piso: pts[i + 1][5] };
 }
-function Gmedio(d0, d1) {
-  const a = Math.min(d0, d1), b = Math.max(d0, d1); let s = 0, n = 0;
-  for (let i = idx(a); i < pts.length - 1 && CUM[i] <= b; i++) { s += pts[i][4]; n++; }
-  return n ? s / n : emD(a).G;
-}
-function pecas(d0, d1, dir) {
-  const a = Math.min(d0, d1), b = Math.max(d0, d1), out = [];
-  for (let i = idx(a); i < pts.length - 1 && CUM[i] < b; i++) {
-    const s0 = Math.max(a, CUM[i]), s1 = Math.min(b, CUM[i + 1]);
-    if (s1 > s0) out.push({ d: s1 - s0, G: dir * (pts[i][4] + pts[i + 1][4]) / 2, piso: pts[i + 1][5] });
-  }
-  return out;
-}
-function projetar(p, dAnt) {
-  const q = xy(...p);
-  const i0 = idx(Math.max(0, dAnt - 300)), i1 = idx(Math.min(LEN, dAnt + 300)) + 2;
-  return maisProximo(XY, CUM, q, i0, i1).d;
-}
+const LINHA = criarLinha(pts);
+const pecas = (d0, d1, dir) => pecasR(LINHA, dir > 0 ? Math.min(d0, d1) : Math.max(d0, d1), dir > 0 ? Math.max(d0, d1) : Math.min(d0, d1));
+const projetar = (p, dAnt) => projetarR(LINHA, p, dAnt).d;
 
 function sortear(R) {
   const kg = R.entre(0.75, 1.2), k = {};
