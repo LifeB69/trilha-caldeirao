@@ -1,0 +1,97 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { montar, juntarNoLocal, codificar, decodificar, partir, Juntador, base45, debase45, compactarRastro, expandirRastro } from '../js/nucleo/pacote.js';
+import { rng } from './util/aleatorio.mjs';
+
+test('base45 da RFC 9285', () => {
+  assert.equal(base45(new TextEncoder().encode('AB')), 'BB8');
+  assert.equal(base45(new TextEncoder().encode('Hello!!')), '%69 VD92EX0');
+  assert.equal(new TextDecoder().decode(debase45('BB8')), 'AB');
+  assert.equal(new TextDecoder().decode(debase45('%69 VD92EX0')), 'Hello!!');
+});
+
+test('codificar e decodificar um objeto de ~50 KB', async () => {
+  const R = rng(1), obj = { a: Array.from({ length: 3000 }, (_, i) => ({ i, x: R() })) };
+  assert.ok(JSON.stringify(obj).length > 50000);
+  const s = await codificar(obj);
+  assert.match(s, /^[0-9A-Z $%*+\-./:]+$/);
+  assert.deepEqual(await decodificar(s), obj);
+});
+
+test('rastro compactado volta igual (1 m, 1 s)', () => {
+  const R = rng(2); let lat = -16.3, lon = -41.79, t = 1700000000000;
+  const pts = Array.from({ length: 500 }, () => [lat += R.normal() * 1e-4, lon += R.normal() * 1e-4, t += 1000 + Math.round(R() * 2000)]);
+  const back = expandirRastro(compactarRastro(pts));
+  assert.equal(back.length, pts.length);
+  for (let i = 0; i < pts.length; i++) {
+    assert.ok(Math.abs(back[i][0] - pts[i][0]) < 1e-5 && Math.abs(back[i][1] - pts[i][1]) < 1e-5);
+    assert.ok(Math.abs(back[i][2] - pts[i][2]) < 1000);
+  }
+});
+
+test('partir e Juntador: fora de ordem e com repetidas', () => {
+  const s = 'ABC/DEF:'.repeat(400);
+  const partes = partir(s, 600);
+  assert.ok(partes.length > 4 && partes.every((p) => p.startsWith('TR1/')));
+  const j = new Juntador(); let r;
+  for (const p of [...partes].reverse()) r = j.add(p);
+  assert.equal(j.add(partes[0]).completo, s);
+  assert.equal(r.completo, s);
+  const j2 = new Juntador();
+  assert.equal(j2.add(partes[1]).faltam, partes.length - 1);
+  assert.equal(j2.add('lixo').erro, 'nao_e_trilha');
+});
+
+test('montar só leva o que mudou; juntar fica com o mais recente', () => {
+  const base = { perfis: [{ id: 'p1', autor: 'a', alterado: 5 }], caminhadas: [{ id: 'c1', autor: 'a', alterado: 10 }, { id: 'c0', autor: 'a', alterado: 1 }], descobertas: [] };
+  const pac = montar({ autor: 'a', ...base, desde: 4 });
+  assert.deepEqual(pac.caminhadas.map((c) => c.id), ['c1']);
+  const local = { perfis: [{ id: 'p1', autor: 'a', alterado: 3, nome: 'velho' }], caminhadas: [], descobertas: [] };
+  const r = juntarNoLocal(local, { ...pac, perfis: [{ id: 'p1', autor: 'a', alterado: 5, nome: 'novo' }] });
+  assert.equal(r.novo.perfis[0].nome, 'novo');
+  assert.equal(r.novo.perfis[0].via, 'a');
+  assert.equal(r.contagem.caminhadas, 1);
+  const r2 = juntarNoLocal(r.novo, { ...pac, perfis: [{ id: 'p1', autor: 'a', alterado: 4, nome: 'mais velho' }] });
+  assert.equal(r2.novo.perfis[0].nome, 'novo');
+  assert.equal(r2.contagem.perfis, 0);
+});
+
+function pessoa(R, k) {
+  const autor = 'autor' + k, cam = (sentido) => {
+    let lat = -16.3, lon = -41.79, t = 1764400000000;
+    const pts = Array.from({ length: 1000 }, () => [lat += 9e-5 * R.entre(-0.2, 1), lon += 9e-5 * R.entre(-0.2, 1), t += 8000 + Math.round(R() * 4000)]);
+    return { id: autor + '-' + sentido, autor, alterado: t, sentido, pessoas: 2, rastro: compactarRastro(pts), paradas: [{ inicio: t - 1e6, dur: 120 }], perfil: { v: 1 } };
+  };
+  return {
+    autor,
+    perfis: [{ id: autor, autor, alterado: 1, versoes: [{ em: 1, apelido: 'P' + k, idade: 20 + k, genero: 'masculino', peso: 70, altura: 175, cond: 3 }] }],
+    caminhadas: [cam('ida'), cam('volta')],
+    descobertas: [{ id: autor + '-d1', autor, alterado: 2, nome: 'Descoberta 1', passagens: 1, pts: Array.from({ length: 60 }, (_, i) => [-16.31 + i * 4e-5, -41.72]) }],
+  };
+}
+
+test('troca entre dez: qualquer ordem dá o mesmo; repetir não duplica; ≤ 40 QRs por pacote', async () => {
+  const R = rng(10), pessoas = Array.from({ length: 10 }, (_, k) => pessoa(R, k));
+  const textos = [];
+  for (const p of pessoas) {
+    const s = await codificar(montar({ ...p, desde: 0 }));
+    const n = partir(s).length;
+    assert.ok(n <= 40, `${p.autor}: ${n} QRs`);
+    if (p.autor === 'autor0') console.log(`pacote com 2 caminhadas de 1000 pontos + perfil + descoberta: ${s.length} caracteres, ${n} QRs`);
+    textos.push(s);
+  }
+  const vazio = () => ({ perfis: [], caminhadas: [], descobertas: [] });
+  const aplicar = async (ordem) => { let l = vazio(); for (const i of ordem) l = juntarNoLocal(l, await decodificar(textos[i])).novo; return l; };
+  const ord = (l) => JSON.stringify(['perfis', 'caminhadas', 'descobertas'].map((k) => [...l[k]].sort((a, b) => a.id.localeCompare(b.id))));
+  const A = await aplicar([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]), B = await aplicar([9, 3, 5, 0, 7, 1, 8, 2, 6, 4]);
+  assert.equal(ord(A), ord(B));
+  assert.equal(A.perfis.length, 10); assert.equal(A.caminhadas.length, 20); assert.equal(A.descobertas.length, 10);
+  const C = juntarNoLocal(A, await decodificar(textos[3]));
+  assert.equal(C.novo.caminhadas.length, 20);
+  assert.equal(C.contagem.caminhadas + C.contagem.perfis + C.contagem.descobertas, 0);
+  // repassar: B recebe de C e passa para A — o autor original fica, via = quem mandou
+  const repasse = montar({ autor: 'autor0', perfis: A.perfis, caminhadas: [], descobertas: [], desde: 0 });
+  const D = juntarNoLocal(vazio(), await decodificar(await codificar(repasse)));
+  const p5 = D.novo.perfis.find((p) => p.id === 'autor5');
+  assert.equal(p5.autor, 'autor5'); assert.equal(p5.via, 'autor0');
+});
