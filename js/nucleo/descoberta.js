@@ -85,3 +85,15 @@ export function juntar(a, b, passagens = 1) {
   }
   return { media: null, separados: pedacosLonge(Br, Bx, sepB) };
 }
+
+// Passagem sobre uma descoberta já conhecida: junta os pontos enquanto o caminhante está nela e
+// entrega {id, pts} ao sair (para juntar() fazer a média com a linha guardada).
+export class Passagem {
+  constructor() { this.id = null; this.pts = []; }
+  push(p, idDescoberta) {
+    if (idDescoberta && idDescoberta === this.id) { this.pts.push(p); return null; }
+    const fim = this.id ? { id: this.id, pts: this.pts } : null;
+    this.id = idDescoberta || null; this.pts = idDescoberta ? [p] : [];
+    return fim;
+  }
+}

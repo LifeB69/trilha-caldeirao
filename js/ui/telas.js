@@ -53,7 +53,29 @@ async function apagar(api) {
   api.desligarGps(); await api.S.db.apagarTudo(); location.reload();
 }
 
+// manda um arquivo: lista de compartilhar do Android (Quick Share, Bluetooth…) e, se não der, baixa
+export async function compartilharOuBaixar(api, nome, conteudo, tipo = 'text/plain') {
+  const f = new File([conteudo], nome, { type: tipo });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) {
+    try { await navigator.share({ files: [f], title: nome }); return 'compartilhado'; }
+    catch (e) { if (e.name === 'AbortError') return 'cancelado'; }
+  }
+  const url = URL.createObjectURL(f), a = el('a', { href: url, download: nome });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+  api.aviso(`Arquivo "${nome}" baixado (pasta Downloads).`);
+  return 'baixado';
+}
+
+export async function pedirTexto(api, titulo, valor = '') {
+  const inp = el('input', { value: valor, maxlength: '40', style: 'width:100%;min-height:48px;font:inherit;padding:8px;border-radius:10px;margin-bottom:10px' });
+  setTimeout(() => inp.focus(), 50);
+  const v = await api.escolher(titulo, inp, [{ texto: 'Salvar', valor: 'ok' }, { texto: 'Cancelar', valor: null, classe: 'sec' }]);
+  return v === 'ok' ? inp.value.trim() : null;
+}
+
 export async function iniciarExtras(api) {
   const { iniciarPerfil } = await import('./perfil.js');
   iniciarPerfil(api);
+  const { iniciarDescobertas } = await import('./descobertas.js');
+  await iniciarDescobertas(api);
 }

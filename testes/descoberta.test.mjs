@@ -53,3 +53,21 @@ test('juntar: um pedaço de 60 m afastado 40 m vira separado', () => {
   assert.equal(r.separados.length, 1);
   assert.ok(comp(r.separados[0]) >= 50, String(comp(r.separados[0])));
 });
+
+import { Passagem } from '../js/nucleo/descoberta.js';
+
+test('passagem: andar sobre uma descoberta e sair entrega os pontos para juntar', () => {
+  const ps = new Passagem(); let r = null;
+  for (let x = 0; x <= 200; x += 5) r = ps.push(P(x, 2), 'd1') || r;
+  assert.equal(r, null);
+  r = ps.push(P(205, 0), null);
+  assert.equal(r.id, 'd1'); assert.ok(comp(r.pts) > 190);
+});
+
+test('passagem: trocar de descoberta fecha a anterior; sem descoberta não entrega nada', () => {
+  const ps = new Passagem();
+  for (let x = 0; x <= 50; x += 5) ps.push(P(x, 0), 'd1');
+  const r = ps.push(P(55, 0), 'd2');
+  assert.equal(r.id, 'd1');
+  assert.equal(new Passagem().push(P(0, 0), null), null);
+});
