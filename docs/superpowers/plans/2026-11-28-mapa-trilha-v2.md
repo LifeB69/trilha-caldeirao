@@ -169,10 +169,19 @@ testes/*.test.mjs
   - `faixa(0.2, 'estrada') === 'sforte'` e `faixa(0, 'areia') === 'areia'`.
   - Aprendiz sem dados: `u('plano') ≈ ln(kPerfil)`.
   - Depois de 1000 m no plano andados 20 % mais devagar que `vBase`, `exp(u('plano'))` fica entre 0,83 e 0,88 (encolhido, não 0,80).
-  - **simulação (`ritmo aprende`):** caminhante sintético na principal real com k = 0,85 em todas as faixas, α = 0,008 e paradas de 90 s a cada 1,5 km.
-    - Depois de 3 km, prever o restante a cada 500 m.
-    - O tempo real cai em [tMin, tMax] em ≥ 80 % das previsões.
-    - O erro mediano de `t` fica < 10 %.
+  - **simulação com 10 caminhantes simultâneos (`dez caminhantes ida e volta`)** — pedido do dono. Cada um faz **ida e volta** na principal real (`trilha.json`), com 30–60 min parado no caldeirão e semente aleatória fixa. Os parâmetros verdadeiros são diferentes para cada um:
+    - k por faixa entre 0,7 e 1,25, sorteado com correlação entre as faixas;
+    - α entre 0 e 0,015 e β entre 0 e 0,004;
+    - paradas curtas de 60–180 s, de 2 a 8 por sentido;
+    - ruído de GPS de 4–15 m, passando pelo `FiltroGps` e pelo `Segmentador` (Tarefa 4).
+
+    Os 10 rodam no mesmo laço de tempo, com um aprendiz por caminhante. A volta começa com o aprendizado da ida. Critérios:
+    - o tempo real cai em [tMin, tMax] em ≥ 80 % das previsões, contando todos os caminhantes, depois de 3 km de cada sentido;
+    - o erro mediano de `t` fica < 10 %;
+    - nenhum caminhante passa de 25 % de erro mediano;
+    - a volta erra menos que a ida para pelo menos 7 dos 10.
+
+    Como a simulação usa a Tarefa 4, este teste fica em `testes/simulacao.test.mjs` e roda depois da Tarefa 4.
   - **`parada longa fica fora da fração`:** uma parada de 40 min não muda `fracao()` em mais de 0,01.
   - **ida e volta:** `prever` na volta usa −G. Uma linha só de subida, prevista em `'volta'`, sai mais rápida que em `'ida'`.
   - `toJSON` e `new Aprendiz({estado})` dão o mesmo `u`.
@@ -251,6 +260,7 @@ Decisão: o reajuste de α/β depois da caminhada (R§3, regressão) fica para d
   - `vo2max` de (30 anos, masculino, 70 kg, 175 cm, cond 3) fica entre 40 e 50.
   - No `ranking` de 3 pessoas com relativos 0,50, 0,45 e 0,30: a 1ª e a 2ª marcam empate; a 3ª vem por último.
   - Uma pessoa sem rastro próprio sai com `fonte: 'estimado'`.
+  - **dez pessoas (`ranking de dez`):** 10 pessoas sintéticas com perfis variados e trechos da simulação dão ranking com 10 itens, ordenado, com empates simétricos (se A empata com B, B empata com A).
 - [ ] **Passos 2–5.**
 
 ### Tarefa 7: Rotas descobertas (`descoberta.js`)
@@ -296,6 +306,7 @@ Decisão: o reajuste de α/β depois da caminhada (R§3, regressão) fica para d
   - Base45 da RFC 9285: "AB" ↔ "BB8".
   - `partir` + `Juntador` fora de ordem e com repetidas completam.
   - `juntarNoLocal` mantém a edição mais recente e conta as novas.
+  - **dez pacotes (`troca entre dez`):** 10 autores, cada um com perfil, 2 caminhadas (ida e volta, ~2000 pontos reamostrados) e 1 descoberta. Juntar os 10 pacotes em qualquer ordem dá o mesmo resultado; repassar um pacote que já chegou não duplica nada. Para cada pacote, registrar o número de QRs e conferir que fica ≤ 40.
 - [ ] **Passos 2–5.** (O Node 22 tem `CompressionStream`.)
 
 ### Tarefa 9: Mapa em canvas com giro (`mapa.js`)
@@ -409,6 +420,8 @@ Decisão: o reajuste de α/β depois da caminhada (R§3, regressão) fica para d
 - [ ] **Passo 3:** revisão de código das Tarefas 11–13; corrigir; conferir que não há dado pessoal; commit; push; conferir no ar. **Avisar o dono.**
 
 ### Tarefa 14: Verificação final
+
+- [ ] **Revisão final, um agente por tarefa** (pedido do dono): um revisor novo para cada uma das Tarefas 1–13, em paralelo, cada um com o projeto, o plano e só os arquivos da sua tarefa. Corrigir o que for confirmado.
 
 - [ ] `node --test testes/` inteiro deve passar.
 - [ ] No ar: abrir `/?sim=1`, percorrer a ida e a volta, e conferir os avisos e a previsão.
