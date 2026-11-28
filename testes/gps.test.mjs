@@ -61,3 +61,26 @@ test('buraco de tempo fecha o trecho', () => {
   const ev = andar(f, s, pts).filter((e) => e.tipo === 'mov');
   for (const m of ev) assert.ok(m.t < 60, JSON.stringify(m));
 });
+
+test('sem posição boa em 20 s, aceita a primeira ≤ 25 m (sob árvores)', () => {
+  const f = new FiltroGps();
+  const r = [];
+  for (let t = 0; t <= 25; t++) r.push(f.push(fix(0, 0, 20, t * 1000)));
+  assert.equal(r[0].aceito, false);
+  assert.ok(r.some((x) => x.aceito), 'nunca aceitou');
+  const primeiro = r.findIndex((x) => x.aceito);
+  assert.ok(primeiro >= 19 && primeiro <= 21, String(primeiro));
+});
+
+test('GPS ruidoso (σ 10 m) andando: quase nada recusado e sem atraso grande', () => {
+  const R = rng(9), f = new FiltroGps();
+  let recusados = 0, n = 0, x = 0, t = 0, ult;
+  for (; x < 1000; x += 1.3, t++) {
+    const r = f.push(fix(x + R.normal() * 10, R.normal() * 10, 18, t * 1000)); n++;
+    if (!r.aceito && t > 25) recusados++;
+    if (r.aceito) ult = r.p;
+  }
+  assert.ok(recusados / n < 0.05, `recusados ${recusados}/${n}`);
+  const fimX = xy(...ult)[0] - BASE[0];
+  assert.ok(Math.abs(fimX - x) < 35, `atraso ${x - fimX}`);
+});

@@ -55,13 +55,20 @@ export class Aprendiz {
   }
   toJSON() { return { kp: this.kp, s: this.s }; }
 
-  // trecho em movimento: d (m), t (s), G, piso, Ecum, B (estado de cansaço no início do trecho)
-  observar({ d, t, G, piso, Ecum = 0, B = 0 }) {
-    if (!(d >= 50) || !(t > 0)) return;
-    const v0 = vBase(G) * cansaco({ Ecum, B });
-    const lam = 2 ** (-d / H);
+  // trecho em movimento (≥ 50 m): t (s) e Ecum, B no início do trecho; e ou {d, G, piso} (um pedaço só)
+  // ou pecas: [{d, G, piso}] (pedaços de ~10 m ao longo da rota, para não enviesar sobe-e-desce)
+  observar({ d, t, G, piso, pecas, Ecum = 0, B = 0, alfa = ALFA, beta = BETA }) {
+    const ps = pecas || [{ d, G, piso }];
+    const dTot = ps.reduce((s2, p) => s2 + p.d, 0);
+    if (!(dTot >= 50) || !(t > 0)) return;
+    const F = cansaco({ Ecum, B }, { alfa, beta });
+    const prev = ps.map((p) => p.d / (vBase(p.G) * F)), tPrev = prev.reduce((a2, b2) => a2 + b2, 0);
+    const lam = 2 ** (-dTot / H);
     for (const k of Object.keys(this.s)) { const x = this.s[k]; x.Tp *= lam; x.To *= lam; x.D *= lam; }
-    for (const k of ['global', faixa(G, piso)]) { const x = this.s[k]; x.Tp += d / v0; x.To += t; x.D += d; }
+    ps.forEach((p, i) => {
+      const to = t * prev[i] / tPrev;
+      for (const k of ['global', faixa(p.G, p.piso)]) { const x = this.s[k]; x.Tp += prev[i]; x.To += to; x.D += p.d; }
+    });
   }
 
   uGlobal() {

@@ -1,15 +1,18 @@
 // GPS: filtro de posições, distância sem inflar com o ruído, paradas e trechos.
 import { xy, ll } from './geo.js';
 
-export const ACC_MAX = 25, ACC_PRIMEIRA = 15, V_MAX = 3, Q = 1.5, BURACO = 30;
+export const ACC_MAX = 25, ACC_PRIMEIRA = 15, ESPERA_MAX = 20, V_MAX = 3, Q = 1.5, BURACO = 30;
 
 export class FiltroGps {
-  constructor() { this.x = null; this.P = 0; this.t = 0; this.ok = false; this.distancia = 0; this.ancora = null; }
+  constructor() { this.x = null; this.P = 0; this.t = 0; this.ok = false; this.espera = null; this.distancia = 0; this.ancora = null; }
 
   // {lat, lon, acc (m), t (ms)} → {aceito, p?: [lat, lon], motivo?}
   push({ lat, lon, acc, t }) {
     if (!(acc <= ACC_MAX)) return { aceito: false, motivo: 'precisao' };
-    if (!this.ok && acc > ACC_PRIMEIRA) return { aceito: false, motivo: 'aguardando' };
+    if (!this.ok && acc > ACC_PRIMEIRA) {
+      if (this.espera == null) this.espera = t;
+      if (t - this.espera < ESPERA_MAX * 1000) return { aceito: false, motivo: 'aguardando' };
+    }
     const z = xy(lat, lon), R = acc * acc;
     const dt = this.x ? (t - this.t) / 1000 : 0;
     if (!this.x || dt > BURACO) {
@@ -19,7 +22,8 @@ export class FiltroGps {
     }
     if (dt <= 0) return { aceito: false, motivo: 'repetido' };
     const salto = Math.hypot(z[0] - this.x[0], z[1] - this.x[1]);
-    if ((salto - acc) / dt > V_MAX) return { aceito: false, motivo: 'salto' };
+    // só saltos grosseiros: o ruído normal (até ~2× a precisão) não pode ser recusado, senão a estimativa atrasa
+    if (salto > 2 * acc + V_MAX * dt + 10) return { aceito: false, motivo: 'salto' };
     this.P += Q * Q * dt;
     const K = this.P / (this.P + R);
     this.x = [this.x[0] + K * (z[0] - this.x[0]), this.x[1] + K * (z[1] - this.x[1])];

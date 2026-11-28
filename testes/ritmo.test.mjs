@@ -103,3 +103,13 @@ test('prever: plano de 1 km sem dados ~ 1000/vBase(0)', () => {
   assert.ok(r.tMov > esperado && r.tMov < esperado * 1.02, `${r.tMov} vs ${esperado}`);
   assert.ok(r.tMax / r.tMin > 1.2);          // sem dados a faixa é larga
 });
+
+test('observar com peças: sobe-e-desce no mesmo trecho não enviesa o ritmo', () => {
+  const pecas = [{ d: 50, G: 0.2, piso: 'estrada' }, { d: 50, G: -0.2, piso: 'estrada' }];
+  const t = 50 / vBase(0.2) + 50 / vBase(-0.2);                  // anda exatamente na curva base
+  const a = new Aprendiz({ kPerfil: 1 });
+  for (let i = 0; i < 30; i++) a.observar({ pecas, t, Ecum: 0, B: 0, alfa: 0, beta: 0 });
+  assert.ok(a.s.sforte.D > 500 && a.s.dforte.D > 500, 'não aprendeu nada');
+  for (const f of ['sforte', 'dforte']) assert.ok(Math.abs(a.u(f)) < 0.005, `${f} ${a.u(f)}`);
+  assert.ok(Math.abs(a.uGlobal()) < 0.005);
+});
