@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teste do celular · Trilha</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f3a2e">
+<style>
+  :root{--bg:#f4efe4;--tx:#1d1d1b;--mut:#6b6457;--ok:#2e7d4f;--no:#b3261e;--wait:#8a6d1d;--card:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--tx);padding:12px 12px 80px}
+  h1{font-size:20px;margin:4px 0 2px} p.sub{margin:0 0 12px;color:var(--mut);font-size:14px}
+  .t{background:var(--card);border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 2px #0002}
+  .t h2{font-size:16px;margin:0 0 4px;display:flex;gap:8px;align-items:center}
+  .st{font-weight:700;min-width:1.4em}
+  .ok .st{color:var(--ok)} .no .st{color:var(--no)} .wait .st{color:var(--wait)}
+  .d{font-size:14px;color:var(--mut);white-space:pre-wrap;word-break:break-word}
+  button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 14px;background:#1f3a2e;color:#fff;margin:6px 6px 0 0}
+  button.sec{background:#d9cfbb;color:#1d1d1b}
+  #agulha{width:90px;height:90px;border-radius:50%;border:3px solid #1f3a2e;position:relative;margin:8px 0}
+  #agulha i{position:absolute;left:50%;top:6px;width:4px;height:39px;margin-left:-2px;background:#b3261e;transform-origin:50% 39px;border-radius:2px}
+  video{width:100%;max-height:220px;background:#000;border-radius:8px;margin-top:8px}
+  .barra{position:fixed;left:0;right:0;bottom:0;background:#1f3a2e;padding:10px;display:flex;gap:8px}
+  .barra button{flex:1;margin:0;background:#e8743b}
+  textarea{width:100%;height:160px;font:12px monospace;margin-top:8px}
+</style>
+</head>
+<body>
+<h1>Teste do celular</h1>
+<p class="sub">Uma página descartável. Ela confere o que o navegador deste celular deixa o mapa usar. Toque em cada botão e aceite o que ele pedir. No fim, toque em <b>Copiar relatório</b> e cole na conversa.</p>
+
+<div class="t" id="t-base"><h2><span class="st">…</span>Navegador</h2><div class="d"></div></div>
+
+<div class="t" id="t-gps"><h2><span class="st">·</span>GPS</h2><div class="d">Melhor ao ar livre ou perto da janela.</div>
+  <button onclick="gps()">Ligar GPS</button></div>
+
+<div class="t" id="t-fundo"><h2><span class="st">·</span>GPS com a tela apagada</h2><div class="d">Ligue o GPS acima. Depois apague a tela por 1 minuto (botão lateral) e volte. Esta caixa mostra se as posições continuaram chegando.</div></div>
+
+<div class="t" id="t-bus"><h2><span class="st">·</span>Bússola (para girar o mapa)</h2><div class="d">Depois de ligar, gire o celular deitado. A agulha vermelha deve apontar sempre para o norte.</div>
+  <div id="agulha"><i></i></div>
+  <button onclick="bussola()">Ligar bússola</button></div>
+
+<div class="t" id="t-tela"><h2><span class="st">·</span>Manter a tela acesa</h2><div class="d"></div>
+  <button onclick="tela()">Testar</button></div>
+
+<div class="t" id="t-vib"><h2><span class="st">·</span>Vibrar (aviso de curva)</h2><div class="d"></div>
+  <button onclick="vibrar()">Vibrar</button></div>
+
+<div class="t" id="t-qr"><h2><span class="st">·</span>Câmera lendo QR code</h2><div class="d">Aponte para qualquer QR code (de uma embalagem, de outra tela).</div>
+  <button onclick="qr()">Abrir câmera</button><video id="vid" playsinline muted hidden></video></div>
+
+<div class="t" id="t-share"><h2><span class="st">·</span>Enviar arquivo por Quick Share / Bluetooth</h2><div class="d">Abre a lista de compartilhar do Android com um arquivo pequeno de teste. Se aparecer Quick Share ou Bluetooth, já basta (pode cancelar).</div>
+  <button onclick="compartilhar()">Compartilhar</button></div>
+
+<div class="t" id="t-arq"><h2><span class="st">·</span>Abrir arquivo recebido</h2><div class="d">Escolha qualquer arquivo. Só confere se a página consegue ler.</div>
+  <input type="file" id="arq" onchange="lerArq(this)"></div>
+
+<div class="t" id="t-guarda"><h2><span class="st">…</span>Guardar dados no celular</h2><div class="d"></div></div>
+
+<div class="t" id="t-app"><h2><span class="st">…</span>Instalar como app e abrir sem internet</h2><div class="d"></div>
+  <button id="bInst" onclick="instalar()" hidden>Instalar app</button></div>
+
+<textarea id="rel" readonly hidden></textarea>
+<div class="barra"><button onclick="copiar()">Copiar relatório</button></div>
+
+<script>
+const R={};
+function set(id,st,txt){const e=document.getElementById('t-'+id);e.className='t '+(st==='✔'?'ok':st==='✘'?'no':'wait');e.querySelector('.st').textContent=st;if(txt!=null)e.querySelector('.d').textContent=txt;R[id]=st+' '+(txt||'');}
+
+// Navegador
+(async()=>{
+  let brave=false;try{brave=!!(navigator.brave&&await navigator.brave.isBrave())}catch(e){}
+  const ua=navigator.userAgentData;let modelo='';
+  try{if(ua&&ua.getHighEntropyValues){const h=await ua.getHighEntropyValues(['model','platformVersion']);modelo=[h.model,h.platformVersion&&('Android '+h.platformVersion)].filter(Boolean).join(' · ')}}catch(e){}
+  set('base',isSecureContext?'✔':'✘',(brave?'Brave':'Chrome ou outro')+(modelo?' · '+modelo:'')+'\nConexão segura (https): '+(isSecureContext?'sim':'NÃO')+'\nCompactação de dados: '+('CompressionStream' in window?'sim':'não'));
+})();
+
+// GPS
+let nFix=0,ult=null,tFix=[],oculto=null,gaps=[];
+function gps(){
+  if(!navigator.geolocation)return set('gps','✘','Sem geolocalização neste navegador.');
+  set('gps','…','Esperando a primeira posição…');
+  navigator.geolocation.watchPosition(p=>{
+    nFix++;const c=p.coords,t=Date.now();tFix.push(t);
+    if(ult&&t-ult>15000&&document.visibilityState==='visible')gaps.push(Math.round((t-ult)/1000));
+    ult=t;
+    set('gps','✔',`${nFix} posições · precisão ${Math.round(c.accuracy)} m\n${c.latitude.toFixed(6)}, ${c.longitude.toFixed(6)}\naltitude ${c.altitude==null?'—':Math.round(c.altitude)+' m'} · velocidade ${c.speed==null?'—':(c.speed*3.6).toFixed(1)+' km/h'} · direção ${c.heading==null||isNaN(c.heading)?'—':Math.round(c.heading)+'°'}`);
+  },e=>set('gps','✘','Erro '+e.code+': '+e.message+(e.code===1?'\n(permissão negada: libere a localização para este site)':'')),{enableHighAccuracy:true,maximumAge:0,timeout:30000});
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'){oculto=Date.now();return}
+  if(oculto==null||!nFix)return;
+  const fora=Math.round((Date.now()-oculto)/1000),n=tFix.filter(t=>t>oculto).length;
+  // quantas chegaram enquanto oculto (antes de voltar)
+  const durante=tFix.filter(t=>t>oculto&&t<Date.now()-1500).length;
+  set('fundo',durante>2?'✔':'✘',`Fiquei ${fora} s com a tela apagada ou em outro app.\nPosições que chegaram nesse tempo: ${durante}.`+(durante>2?'\nO GPS continua com a tela apagada.':'\nO GPS para com a tela apagada: o mapa vai precisar manter a tela acesa.'));
+  oculto=null;
+});
+
+// Bússola
+function bussola(){
+  const ag=document.querySelector('#agulha i');let n=0,abs=false;
+  const on=(ev,tipo)=>{
+    let h=null;
+    if(ev.webkitCompassHeading!=null)h=ev.webkitCompassHeading;
+    else if(ev.alpha!=null&&(tipo==='abs'||ev.absolute))h=(360-ev.alpha)%360;
+    if(h==null)return;
+    n++;abs=true;
+    const so=(screen.orientation&&screen.orientation.angle)||0;
+    h=(h+so)%360;
+    ag.style.transform='rotate('+(-h)+'deg)';
+    if(n%10===1)set('bus','✔','Funcionando ('+tipo+'). Direção do topo do celular: '+Math.round(h)+'°');
+  };
+  const go=()=>{
+    if('ondeviceorientationabsolute' in window)addEventListener('deviceorientationabsolute',e=>on(e,'abs'));
+    else addEventListener('deviceorientation',e=>on(e,'rel'));
+    set('bus','…','Ligada. Gire o celular…');
+    setTimeout(()=>{if(!n)set('bus','✘','Nenhuma leitura em 4 s. O navegador pode estar bloqueando os sensores de movimento (no Brave: cadeado ao lado do endereço → Configurações do site → Sensores de movimento).')},4000);
+  };
+  if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().then(go,()=>set('bus','✘','Permissão negada'));else go();
+}
+
+// Tela acesa
+let wl=null;
+async function tela(){
+  if(!('wakeLock' in navigator))return set('tela','✘','Não existe neste navegador.');
+  try{wl=await navigator.wakeLock.request('screen');set('tela','✔','Ligado. Deixe o celular parado por mais tempo que o normal para apagar: a tela deve ficar acesa.');
+    wl.addEventListener('release',()=>{});
+  }catch(e){set('tela','✘',e.name+': '+e.message)}
+}
+
+function vibrar(){
+  if(!navigator.vibrate)return set('vib','✘','Não existe neste navegador.');
+  const r=navigator.vibrate([200,100,200]);
+  set('vib',r?'✔':'✘',r?'Pedido aceito. Se não sentiu nada, confira se o celular não está no silencioso total.':'O navegador recusou.');
+}
+
+// QR
+async function qr(){
+  const temBD='BarcodeDetector' in window;let fmts=[];
+  if(temBD){try{fmts=await BarcodeDetector.getSupportedFormats()}catch(e){}}
+  const temQR=fmts.includes('qr_code');
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}
+  catch(e){return set('qr','✘','Câmera: '+e.name+' '+e.message+'\nLeitor de QR embutido: '+(temQR?'sim':'não'))}
+  const v=document.getElementById('vid');v.hidden=false;v.srcObject=stream;await v.play();
+  if(!temQR){set('qr','…','A câmera abre, mas o leitor de QR embutido não existe aqui ('+(temBD?'formatos: '+fmts.join(','):'sem BarcodeDetector')+'). O mapa vai trazer um leitor próprio.');setTimeout(()=>stream.getTracks().forEach(t=>t.stop()),5000);R.qr='… câmera ok, sem leitor embutido';return}
+  set('qr','…','Câmera aberta, procurando QR…');
+  const bd=new BarcodeDetector({formats:['qr_code']});const t0=Date.now();
+  const loop=async()=>{
+    try{const c=await bd.detect(v);if(c.length){set('qr','✔','Leu um QR: "'+c[0].rawValue.slice(0,60)+'"');stream.getTracks().forEach(t=>t.stop());v.hidden=true;return}}catch(e){}
+    if(Date.now()-t0>30000){set('qr','…','Câmera e leitor existem, mas não achei QR em 30 s.');stream.getTracks().forEach(t=>t.stop());return}
+    requestAnimationFrame(loop);
+  };loop();
+}
+
+async function compartilhar(){
+  const f=new File([JSON.stringify({teste:true,hora:new Date().toISOString()})],'teste-trilha.json',{type:'application/json'});
+  if(!navigator.canShare||!navigator.canShare({files:[f]}))return set('share','✘','Este navegador não compartilha arquivos.');
+  try{await navigator.share({files:[f],title:'Teste da trilha'});set('share','✔','Enviado (ou a lista abriu e você escolheu um destino).')}
+  catch(e){set('share',e.name==='AbortError'?'✔':'✘',e.name==='AbortError'?'A lista de compartilhar abriu (você cancelou). Apareceu Quick Share ou Bluetooth? Diga na conversa.':e.name+': '+e.message)}
+}
+function lerArq(inp){const f=inp.files[0];if(!f)return;f.text().then(t=>set('arq','✔','Li "'+f.name+'" ('+f.size+' bytes).'),e=>set('arq','✘',String(e)))}
+
+// Guardar
+(async()=>{
+  let p='—',est='';
+  try{if(navigator.storage&&navigator.storage.persist)p=(await navigator.storage.persisted())||(await navigator.storage.persist())?'sim':'não'}catch(e){p='erro'}
+  try{const e=await navigator.storage.estimate();est=' · espaço livre para o site ≈ '+Math.round(e.quota/1e6)+' MB'}catch(e){}
+  let ls=false;try{localStorage.setItem('_t','1');ls=localStorage.getItem('_t')==='1'}catch(e){}
+  set('guarda',ls?'✔':'✘','Guardar dados: '+(ls?'sim':'NÃO')+' · protegido contra limpeza automática: '+p+est);
+})();
+
+// App / offline
+let pedido=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedido=e;document.getElementById('bInst').hidden=false;estadoApp()});
+addEventListener('appinstalled',()=>{R.app2='instalado';estadoApp('Instalado!')});
+async function instalar(){if(!pedido)return;pedido.prompt();const r=await pedido.userChoice;estadoApp(r.outcome==='accepted'?'Instalado!':'Você cancelou.')}
+async function estadoApp(msg){
+  const standalone=matchMedia('(display-mode: standalone)').matches;
+  const sw=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);
+  const ok=standalone||sw;
+  set('app',standalone?'✔':sw?'…':'…',(msg?msg+'\n':'')+'Aberto como app: '+(standalone?'sim':'não')+'\nGuardado para abrir sem internet: '+(sw?'sim':'ainda não (recarregue a página uma vez)')+
+   (standalone?'':'\nPara instalar: '+(pedido?'toque em "Instalar app".':'menu ⋮ do navegador → "Adicionar à tela inicial" ou "Instalar app".'))+
+   '\nDepois: ative o modo avião e abra pelo ícone. Se abrir, o modo offline funciona.'+(navigator.onLine?'':'\nAGORA ESTÁ SEM INTERNET e a página abriu ✔'));
+  if(!navigator.onLine&&sw)R.app='✔ abriu sem internet; app='+standalone;
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>estadoApp());else set('app','✘','Sem service worker.');
+estadoApp();
+
+function copiar(){
+  const fundo=R.fundo||'· não testado';
+  const txt='RELATÓRIO DO TESTE ('+new Date().toLocaleString('pt-BR')+')\n'+Object.entries(R).map(([k,v])=>k+': '+v.replace(/-?\d+\.\d{6}, -?\d+\.\d{6}/g,'(posição omitida)').replace(/\n/g,' | ')).join('\n')+(R.fundo?'':'\nfundo: '+fundo);
+  const ta=document.getElementById('rel');ta.hidden=false;ta.value=txt;
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>alert('Copiado. Cole na conversa.'),()=>{ta.select();alert('Selecione o texto abaixo e copie.')});
+}
+</script>
+</body>
+</html>
