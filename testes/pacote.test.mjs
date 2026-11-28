@@ -95,3 +95,11 @@ test('troca entre dez: qualquer ordem dá o mesmo; repetir não duplica; ≤ 40 
   const p5 = D.novo.perfis.find((p) => p.id === 'autor5');
   assert.equal(p5.autor, 'autor5'); assert.equal(p5.via, 'autor0');
 });
+
+test('pacote real que começa com espaço (válido no base45) é lido', async () => {
+  // capturado no teste do navegador: perfil fictício "Ana"; o código começa com " +I4K"
+  const real = ' +I4KMWOOO22-CWRJD%MHLDE54EMBS+55V.TE2Q7KMIK2V6282GKFA4B8PN6KFVSENNXL.5C.HAUDI X044WF 8LPR+FE W3S*J*:6I$EEZ8TFUC%0/LG3AH-6V-R1XLN-HSA$EYN3X8E3QI-5KWR0K M3 8AAJDFH5GRZCO+W7/85WWFY/GM+5PJG2QGOP5 LE6LO5:C3*DBIT1NE0X0Y.F7EK*279ZUK*LBQMC177M9SIQA976BTAKNT7O*NB$ZUYRU I189M1JGP+61VI%:V:V700';
+  const obj = await decodificar(real);
+  assert.equal(obj.perfis[0].versoes[0].apelido, 'Ana');
+  assert.deepEqual(await decodificar(real + '\r\n'), obj);
+});

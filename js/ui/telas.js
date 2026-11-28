@@ -78,4 +78,6 @@ export async function iniciarExtras(api) {
   iniciarPerfil(api);
   const { iniciarDescobertas } = await import('./descobertas.js');
   await iniciarDescobertas(api);
+  const { iniciarTroca } = await import('./troca.js');
+  iniciarTroca(api);
 }

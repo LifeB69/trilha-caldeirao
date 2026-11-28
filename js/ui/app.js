@@ -52,7 +52,7 @@ async function iniciarCaminhada() {
     { texto: 'Sozinho', valor: 1 }, { texto: 'Em 2', valor: 2 }, { texto: 'Em 3', valor: 3 }, { texto: 'Cancelar', valor: null, classe: 'sec' }]);
   if (!pessoas) return false;
   const perfil = await perfilAtual();
-  const ant = (await S.db.todos('caminhadas')).filter((c) => !c.emCurso && c.pessoas === pessoas && c.estado && c.estado.aprendiz).sort((a, b) => (b.fim || 0) - (a.fim || 0))[0];
+  const ant = (await S.db.todos('caminhadas')).filter((c) => c.autor === S.autor && !c.emCurso && c.pessoas === pessoas && c.estado && c.estado.aprendiz).sort((a, b) => (b.fim || 0) - (a.fim || 0))[0];
   S.aprendiz = ant ? new Aprendiz({ estado: ant.estado.aprendiz }) : new Aprendiz({ kPerfil: kPerfil(perfil) });
   S.paradas = ant && ant.estado.paradasM ? new Paradas(ant.estado.paradasM) : new Paradas();
   S.est = new EstadoCansaco();
@@ -88,7 +88,7 @@ let tSalvar = null;
 const salvarDepois = () => { if (!tSalvar) tSalvar = setTimeout(() => { tSalvar = null; salvar(); }, 5000); };
 
 async function retomar() {
-  const c = (await S.db.todos('caminhadas')).find((x) => x.emCurso);
+  const c = (await S.db.todos('caminhadas')).find((x) => x.emCurso && x.autor === S.autor);
   if (!c) return;
   S.cam = c; const e = c.estado || {};
   S.rastro = expandirRastro(c.rastro || []);
@@ -362,7 +362,8 @@ async function iniciar() {
   atualizar();
   setInterval(atualizar, 2000);
   registrarSw();
-  if (SIM) { window.__trilha = api; aviso('Modo simulação: o GPS anda sozinho pela trilha, 20× mais rápido.'); }
+  window.__trilha = api;                                   // ajuda para conferir pelo console
+  if (SIM) aviso('Modo simulação: o GPS anda sozinho pela trilha, 20× mais rápido.');
   const { iniciarExtras } = await import('./telas.js');
   iniciarExtras?.(api);
 }

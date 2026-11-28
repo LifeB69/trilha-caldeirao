@@ -67,7 +67,8 @@ export async function codificar(obj) {
   return base45(await passar(new TextEncoder().encode(JSON.stringify(obj)), new CompressionStream('deflate-raw')));
 }
 export async function decodificar(s) {
-  return JSON.parse(new TextDecoder().decode(await passar(debase45(s.trim()), new DecompressionStream('deflate-raw'))));
+  // só tira quebras de linha: o espaço é um caractere válido do base45
+  return JSON.parse(new TextDecoder().decode(await passar(debase45(s.replace(/[\r\n]+/g, '')), new DecompressionStream('deflate-raw'))));
 }
 
 // partes: "TR1/<id>/<i>/<n>/<pedaço>" (só caracteres do base45)

@@ -2,9 +2,9 @@
 const VERSAO = 'trilha-v2-1';
 const ARQUIVOS = [
   './', 'index.html', 'app.css', 'manifest.json',
-  'js/ui/app.js', 'js/ui/mapa.js', 'js/ui/armazem.js', 'js/ui/dialogo.js', 'js/ui/telas.js', 'js/ui/perfil.js', 'js/ui/descobertas.js',
+  'js/ui/app.js', 'js/ui/mapa.js', 'js/ui/armazem.js', 'js/ui/dialogo.js', 'js/ui/telas.js', 'js/ui/perfil.js', 'js/ui/descobertas.js', 'js/ui/troca.js', 'vendor/lean-qr.mjs',
   'js/nucleo/geo.js', 'js/nucleo/relevo.js', 'js/nucleo/rota.js', 'js/nucleo/gps.js', 'js/nucleo/ritmo.js',
-  'js/nucleo/esforco.js', 'js/nucleo/descoberta.js', 'js/nucleo/pacote.js', 'js/nucleo/processar.js',
+  'js/nucleo/esforco.js', 'js/nucleo/descoberta.js', 'js/nucleo/pacote.js', 'js/nucleo/processar.js', 'js/nucleo/grupo.js',
   'dados/trilha.json', 'dados/relevo.json',
   'icones/icone-192.png', 'icones/icone-512.png',
   'v1/index.html', 'arquivos/trilha-caldeirao-genipapo.gpx',
