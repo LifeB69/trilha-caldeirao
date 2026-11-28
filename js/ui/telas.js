@@ -41,7 +41,7 @@ function ajuda(api) {
     el('p', {}, 'Giro: Norte (norte para cima) → Caminhada (para onde você anda fica para cima) → Bússola. Com dois dedos você gira à mão; toque no N para voltar ao norte.'),
     el('p', {}, 'Chegada: hora prevista e uma faixa (mais cedo–mais tarde). Ela aprende o ritmo de vocês, conta subidas, descidas, cansaço e paradas. No Caldeirão, toque em "Ida" para mudar para "Volta".'),
     el('h3', {}, 'Outros'),
-    el('p', {}, el('a', { href: 'teste/' }, 'Teste do celular'), ' · ', el('a', { href: 'v1/' }, 'Mapa antigo (versão 1)'), ' · ', el('a', { href: 'arquivos/trilha-caldeirao-genipapo.gpx', download: '' }, 'Trilha em GPX')),
+    el('p', {}, el('a', { href: 'teste/' }, 'Teste do celular'), ' · ', el('a', { href: 'v1/index.html' }, 'Mapa antigo (versão 1)'), ' · ', el('a', { href: 'arquivos/trilha-caldeirao-genipapo.gpx', download: '' }, 'Trilha em GPX')),
     el('p', {}, 'Para ver funcionando sem sair de casa: ', el('a', { href: '?sim=1' }, 'abrir em modo simulação'), '.'),
   );
 }

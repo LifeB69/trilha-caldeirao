@@ -152,7 +152,7 @@ export function criarMapa(canvas, trilha) {
       const [d, a] = sep();
       cam.esc = Math.max(0.01, Math.min(20, ini.esc * d / ini.d));
       const dg = a - ini.a;
-      if (Math.abs(dg) > 4 || cam.giro !== ini.giro) { cam.giro = (ini.giro - dg + 360) % 360; emitir('giroManual', cam.giro); }
+      if (Math.abs(dg) > 15 || ini.girando) { ini.girando = true; cam.giro = (ini.giro - dg + 360) % 360; emitir('giroManual', cam.giro); }
       const w = mundo(meio()); cam.x += ini.mundo[0] - w[0]; cam.y += ini.mundo[1] - w[1];
       emitir('gesto'); agendar();
     }

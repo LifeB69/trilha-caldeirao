@@ -5,6 +5,8 @@ import { projetar, pecas } from './rota.js';
 import { dist, reamostrar } from './geo.js';
 import { suavizar } from './relevo.js';
 
+export const ZONA_PONTA = 150, V_MIN = 0.2, V_MAX_APRENDE = 2.5;
+
 export class Processador {
   constructor({ linha, relevo, aprendiz, paradas, est, estT = null, trechos = [], listaParadas = [] }) {
     Object.assign(this, { linha, relevo, aprendiz, paradas, est, estT, trechos, listaParadas });
@@ -18,6 +20,9 @@ export class Processador {
   fechar(t) { for (const ev of this.seg.fechar()) this.#evento(ev, t); }
 
   #evento(ev, t, dRef) {
+    // perto do início ou do destino (encontro, almoço no Caldeirão) nada entra: nem paradas, nem ritmo
+    const pontaRota = dRef != null && (dRef < ZONA_PONTA || dRef > this.linha.len - ZONA_PONTA);
+    if (pontaRota) { if (ev.tipo === 'mov') this.estT = t; return; }
     if (ev.tipo === 'parada') { this.paradas.observarParada(ev.dur); this.listaParadas.push({ inicio: ev.inicio, dur: Math.round(ev.dur) }); return; }
     const a = projetar(this.linha, ev.de, dRef), b = projetar(this.linha, ev.ate, dRef);
     let pc;
@@ -28,6 +33,7 @@ export class Processador {
     }
     const dl = pc.reduce((s, x) => s + x.d, 0);
     if (dl < 1) return;
+    if (dl / ev.t < V_MIN || dl / ev.t > V_MAX_APRENDE) { this.estT = t; return; }   // carro, bicicleta ou erro: não é caminhada
     const inicio = t - ev.t * 1000;                       // o tempo entre trechos (paradas) só descansa
     if (this.estT != null && inicio > this.estT) this.est.avancar({ d: 0, dh: 0, G: 0, dt: (inicio - this.estT) / 1000 });
     this.aprendiz.observar({ pecas: pc, t: ev.t, Ecum: this.est.Ecum, B: this.est.B });

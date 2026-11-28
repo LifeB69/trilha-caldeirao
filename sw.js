@@ -1,5 +1,5 @@
 // Guarda o app inteiro para abrir sem internet. Versão nova só assume quando o usuário toca em "Usar agora".
-const VERSAO = 'trilha-v2-1';
+const VERSAO = 'trilha-v2-2';   // SUBIR A CADA PUBLICAÇÃO
 const ARQUIVOS = [
   './', 'index.html', 'app.css', 'manifest.json',
   'js/ui/app.js', 'js/ui/mapa.js', 'js/ui/armazem.js', 'js/ui/dialogo.js', 'js/ui/telas.js', 'js/ui/perfil.js', 'js/ui/descobertas.js', 'js/ui/troca.js', 'vendor/lean-qr.mjs',
@@ -9,7 +9,8 @@ const ARQUIVOS = [
   'icones/icone-192.png', 'icones/icone-512.png',
   'v1/index.html', 'arquivos/trilha-caldeirao-genipapo.gpx',
 ];
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(ARQUIVOS))); });
+// cache: 'reload' pula o cache HTTP do navegador (o GitHub Pages manda max-age=600): nunca mistura arquivos velhos e novos
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(ARQUIVOS.map((u) => new Request(u, { cache: 'reload' }))))); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('trilha-') && k !== VERSAO).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });

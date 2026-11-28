@@ -57,3 +57,32 @@ test('montarTravessia troca a reta da fazenda pela descoberta', () => {
   assert.ok(Math.abs((novaUlt.d - ult.d) - (r.len - trilha.principal.len)) < 1);
   for (let i = 1; i < r.pts.length; i++) assert.ok(r.pts[i][3] > r.pts[i - 1][3]);
 });
+
+function andarEParar(pr, f, trechos) {
+  // trechos: [{de, ate, v (m/s)} | {parado: s, em: d}]
+  let t = 2e12;
+  for (const x of trechos) {
+    if (x.parado) { for (let k = 0; k < x.parado; k++) { t += 1000; const p = pontoEm(linha, x.em), r = f.push({ lat: p[0], lon: p[1], acc: 6, t }); if (r.aceito) pr.push({ p: r.p, t, acc: 6, d: f.distancia }, x.em); } continue; }
+    const dir = x.ate > x.de ? 1 : -1;
+    for (let d = x.de; dir > 0 ? d < x.ate : d > x.ate; d += dir * x.v) { t += 1000; const p = pontoEm(linha, d), r = f.push({ lat: p[0], lon: p[1], acc: 6, t }); if (r.aceito) pr.push({ p: r.p, t, acc: 6, d: f.distancia }, d); }
+  }
+}
+const novoPr = () => new Processador({ linha, relevo, aprendiz: new Aprendiz({ kPerfil: 1 }), paradas: new Paradas(), est: new EstadoCansaco() });
+
+test('almoço picado no Caldeirão (paradas curtas perto do fim) não muda a fração de paradas', () => {
+  const L = linha.len, pr = novoPr(), f = new FiltroGps();
+  andarEParar(pr, f, [{ de: L - 1500, ate: L - 20, v: 1.1 }]);
+  const s0 = pr.paradas.fracao(), k0 = pr.aprendiz.uGlobal();
+  const almoco = [];
+  for (const min of [8, 12, 5, 14, 10]) almoco.push({ parado: min * 60, em: L - 20 }, { de: L - 20, ate: L - 70, v: 0.5 }, { de: L - 70, ate: L - 20, v: 0.5 });
+  andarEParar(pr, f, almoco);
+  assert.ok(Math.abs(pr.paradas.fracao() - s0) < 0.01, `${s0} → ${pr.paradas.fracao()}`);
+  assert.ok(Math.abs(pr.aprendiz.uGlobal() - k0) < 0.01);
+});
+
+test('trecho rápido demais (carro a 3 m/s) não entra no aprendizado nem nos trechos', () => {
+  const pr = novoPr(), f = new FiltroGps();
+  andarEParar(pr, f, [{ de: 1000, ate: 3000, v: 3 }]);
+  assert.equal(pr.trechos.length, 0);
+  assert.equal(pr.aprendiz.s.global.D, 0);
+});

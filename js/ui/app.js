@@ -56,7 +56,10 @@ async function iniciarCaminhada() {
   S.aprendiz = ant ? new Aprendiz({ estado: ant.estado.aprendiz }) : new Aprendiz({ kPerfil: kPerfil(perfil) });
   S.paradas = ant && ant.estado.paradasM ? new Paradas(ant.estado.paradasM) : new Paradas();
   S.est = new EstadoCansaco();
-  S.filtro = new FiltroGps(); S.rastro = []; S.d = null; S.avisadas.clear(); S.chegou = {};
+  S.filtro = new FiltroGps(); S.rastro = []; S.avisadas.clear(); S.chegou = {};
+  // sentido: ida, a não ser que o GPS já mostre que você está mais perto do Caldeirão
+  S.sentido = S.p && S.d != null && S.d > S.linha.len / 2 ? 'volta' : 'ida'; S.db.setConf('sentido', S.sentido); botoes();
+  S.d = null;
   S.cam = { id: crypto.randomUUID(), autor: S.autor, inicio: agora(), fim: null, emCurso: true, pessoas, perfil, trechos: [], paradas: [] };
   novoProcessador(null);
   S.ganchos.caminhada.forEach((f) => f('inicio'));
@@ -81,7 +84,7 @@ export async function salvar() {
   if (!S.cam) return;
   S.cam.alterado = Date.now();
   S.cam.rastro = compactarRastro(S.rastro);
-  S.cam.estado = { sentido: S.sentido, d: S.d, aprendiz: S.aprendiz.toJSON(), paradasM: S.paradas.toJSON(), est: S.est.toJSON(), estT: S.proc ? S.proc.estT : null, distancia: S.filtro.distancia, gps: S.gps };
+  S.cam.estado = { sentido: S.sentido, d: S.d, aprendiz: S.aprendiz.toJSON(), paradasM: S.paradas.toJSON(), est: S.est.toJSON(), estT: S.proc ? S.proc.estT : null, distancia: S.filtro.distancia, gps: S.gps, avisadas: [...S.avisadas], chegou: S.chegou };
   await S.db.put('caminhadas', S.cam);
 }
 let tSalvar = null;
@@ -99,7 +102,9 @@ async function retomar() {
   novoProcessador(e.estT ?? null);
   S.filtro = new FiltroGps(); S.filtro.distancia = e.distancia || 0;
   if (S.rastro.length) { const u = S.rastro[S.rastro.length - 1]; S.p = [u[0], u[1]]; }
-  aviso('Caminhada retomada de onde parou.');
+  S.avisadas = new Set(e.avisadas || []); S.chegou = e.chegou || {};
+  // o toque em "Continuar" também libera a vibração (o Chrome bloqueia antes do primeiro toque)
+  await escolher('Caminhada retomada', `Continuando de onde parou (${S.sentido === 'ida' ? 'ida' : 'volta'}).`, [{ texto: 'Continuar', valor: 1 }], { fechavel: false });
   if (e.gps) ligarGps();
 }
 
@@ -127,26 +132,35 @@ function aoErro(e) {
 const MOTIVO = { precisao: 'sinal fraco', aguardando: 'esperando precisão melhor', salto: 'posição estranha ignorada', repetido: '' };
 function aoFix(pos) {
   const c = pos.coords, t = SIM ? agora() : pos.timestamp;
-  S.ultFix = agora();
   const r = S.filtro.push({ lat: c.latitude, lon: c.longitude, acc: c.accuracy, t });
+  if (r.aceito) S.ultFix = agora();
   if (!r.aceito) { if (MOTIVO[r.motivo]) estado(`GPS: ${MOTIVO[r.motivo]} (precisão ${Math.round(c.accuracy)} m)`); return; }
   estado(`GPS ok · precisão ${Math.round(r.acc)} m`);
   if (!S.p && S.seguir) mapa.zoomPara(600);            // primeira posição: aproxima
   S.p = r.p; S.acc = r.acc;
   S.sit = situacao({ linha: S.linha, alternativas: S.alts, descobertas: S.descLinhas, p: r.p, acc: r.acc, d: S.d });
   S.d = S.sit.d;
+  // na travessia da fazenda não há caminho conhecido: afastar-se da reta não é "fora da rota"
+  if (S.sit.fora && S.sit.dist < 150 && pisoEm(S.sit.d) === 'fazenda') { S.sit.fora = false; S.sit.fazenda = true; }
   // rumo do movimento (≥ 15 m atrás, se andou a > 0,5 m/s)
   for (let i = S.rastro.length - 1; i >= 0; i--) {
     const q = S.rastro[i], dd = dist(q, r.p);
     if (dd >= 15) { if (dd / Math.max(1, (t - q[2]) / 1000) > 0.5) { const nv = rumo(q, r.p); S.rumoMov = S.rumoMov == null ? nv : (S.rumoMov + difAng(S.rumoMov, nv) * 0.5 + 360) % 360; } break; }
   }
   if (S.cam) {
-    S.rastro.push([r.p[0], r.p[1], t]);
+    const u = S.rastro[S.rastro.length - 1];
+    if (!u || dist(u, r.p) >= 3 || t - u[2] >= 15000) S.rastro.push([r.p[0], r.p[1], t]);
     S.proc.push({ p: r.p, t, acc: r.acc, d: S.filtro.distancia }, S.d);
     salvarDepois();
   }
   S.ganchos.posicao.forEach((f) => f({ p: r.p, acc: r.acc, sit: S.sit, t }));
   atualizar();
+}
+
+function pisoEm(d) {
+  const c = S.linha.cumD; let lo = 0, hi = c.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (c[m] <= d) lo = m; else hi = m; }
+  return S.linha.piso[hi];
 }
 
 function novoProcessador(estT) {
@@ -185,7 +199,9 @@ function ligarBussola() {
     const ang = (screen.orientation && screen.orientation.angle) || 0;
     const h = ((360 - e.alpha + ang) % 360 + S.trilha.declinacao + 360) % 360;
     S.bussola = S.bussola == null ? h : (S.bussola + difAng(S.bussola, h) * 0.2 + 360) % 360;
-    if (S.giroModo === 'bussola') { mapa.setGiro(S.bussola); if (S.seguir && S.p) mapa.centrar(S.p); }
+    if (S.giroModo === 'bussola' && Math.abs(difAng(mapa.getGiro(), S.bussola)) > 1.5 && performance.now() - (S.tGiro || 0) > 66) {
+      S.tGiro = performance.now(); mapa.setGiro(S.bussola); if (S.seguir && S.p) mapa.centrar(S.p);
+    }
   });
   setTimeout(() => { if (!leituras && S.giroModo === 'bussola') { aviso('Bússola indisponível neste navegador. Usando a direção da caminhada.'); setGiro('rumo'); } }, 3000);
 }
@@ -228,6 +244,10 @@ export function atualizar() {
     $('seta').textContent = '⚠';
     $('curvaTxt').textContent = `Fora da rota · ${Math.round(S.sit.dist)} m`;
     $('curvaSub').textContent = S.sit.perto ? `Você está em: ${S.sit.perto.nome} (${S.sit.perto.tipo === 'descoberta' ? 'rota descoberta' : 'rota alternativa'})` : 'Volte para a linha laranja';
+  } else if (S.sit && S.sit.fazenda) {
+    const alvo = S.pontos.find((x) => x.id === (ida ? 'pontoA' : 'porteira'));
+    $('seta').textContent = '⤳'; $('curvaTxt').textContent = 'Travessia da fazenda';
+    $('curvaSub').textContent = `sem caminho conhecido: siga para ${ida ? 'o Ponto A' : 'a porteira'} (${km(dist(S.p, [alvo.lat, alvo.lon]))})`;
   } else if (falta < 30) {
     $('seta').textContent = '★'; $('curvaTxt').textContent = ida ? 'Você chegou ao Caldeirão!' : 'Você chegou ao início!'; $('curvaSub').textContent = '';
     if (!S.chegou[S.sentido]) { S.chegou[S.sentido] = 1; faixa(ida ? 'Chegou ao Caldeirão! Para voltar, toque em "Ida" para mudar para "Volta".' : 'Chegou ao início. Encerre a caminhada no Menu.', '', 15000); navigator.vibrate?.([300, 100, 300, 100, 300]); }
@@ -247,7 +267,7 @@ export function atualizar() {
   if (agora() > S.faixaAte) {
     const semGps = S.gps && agora() - S.ultFix > 30000;
     if (S.sit && S.sit.fora && S.p) faixa(`Fora da rota: ${Math.round(S.sit.dist)} m da linha laranja`, 'perigo', 0);
-    else if (semGps) faixa(`Sem sinal do GPS há ${Math.round((agora() - S.ultFix) / 1000)} s`, 'perigo', 0);
+    else if (semGps) faixa(`Sem posição boa do GPS há ${Math.round((agora() - S.ultFix) / 1000)} s: o mapa mostra a última`, 'perigo', 0);
     else $('faixa').hidden = true;
   }
   // mapa
@@ -331,8 +351,10 @@ function registrarSw() {
     checar();
     reg.addEventListener('updatefound', () => { const w = reg.installing; w && w.addEventListener('statechange', () => { if (w.state === 'installed') checar(); }); });
   }).catch(() => {});
-  let recarregando = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!recarregando) { recarregando = true; location.reload(); } });
+  let recarregando = false; const tinha = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && !recarregando) { recarregando = true; location.reload(); } });
+  // M10: avisa uma vez quando já dá para usar sem internet
+  navigator.serviceWorker.ready.then(async () => { if (!(await S.db.conf('offlineAvisado', false))) { await S.db.setConf('offlineAvisado', true); aviso('Pronto: o mapa já funciona sem internet.', 5000); } });
 }
 
 // ---------- simulação (?sim=1) ----------
