@@ -1,0 +1,6 @@
+{
+  "name": "trilha-caldeirao",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test testes/*.test.mjs" }
+}
