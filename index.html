@@ -1,10 +1,36 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Trilha do Caldeirão</title><meta name="theme-color" content="#1f3a2e">
-<style>body{margin:0;font:17px/1.45 system-ui,sans-serif;background:#f4efe4;color:#1d1d1b;padding:20px}a.b{display:block;background:#1f3a2e;color:#fff;text-decoration:none;border-radius:12px;padding:14px 16px;margin:10px 0;font-weight:600}a.b small{display:block;font-weight:400;opacity:.8}h1{font-size:22px}</style></head>
-<body><h1>Trilha do Caldeirão</h1>
-<p>O mapa novo está em construção.</p>
-<a class="b" href="teste/">1. Teste do celular<small>Confere GPS, bússola, câmera e modo offline neste navegador.</small></a>
-<a class="b" href="v1/">Mapa atual (versão 1)<small>O mapa já entregue, agora com GPS por estar num link seguro.</small></a>
-<a class="b" href="arquivos/trilha-caldeirao-genipapo.gpx">Trilha em GPX<small>Para abrir no Organic Maps, OsmAnd ou Strava.</small></a>
-</body></html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trilha do Caldeirão</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f1311">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="escuro">
+<header class="barra">
+  <button id="bGps" class="bt" aria-pressed="false"><span class="ic">◎</span><span>GPS</span></button>
+  <button id="bSeguir" class="bt" aria-pressed="false"><span class="ic">⌖</span><span>Seguir</span></button>
+  <button id="bGiro" class="bt"><span class="ic" id="icGiro">N</span><span id="txGiro">Norte</span></button>
+  <button id="bSentido" class="bt"><span class="ic">⇄</span><span id="txSentido">Ida</span></button>
+  <button id="bMenu" class="bt" aria-label="Menu"><span class="ic">≡</span><span>Menu</span></button>
+</header>
+<div id="faixa" class="faixa" hidden role="alert"></div>
+<div id="novaVersao" class="nova" hidden><span>Nova versão do mapa.</span><button id="bAtualizar">Usar agora</button></div>
+<main class="mapa"><canvas id="mapa" aria-label="Mapa da trilha"></canvas></main>
+<section class="painel" aria-live="polite">
+  <div class="curva"><span id="seta" class="seta" aria-hidden="true">↑</span><div><div id="curvaTxt" class="grande">Ligue o GPS</div><div id="curvaSub" class="sub">para ver onde você está</div></div></div>
+  <div class="linha2">
+    <div><div class="rot">Chegada</div><div id="vChegada" class="val">—</div><div id="vFaixa" class="sub"></div></div>
+    <div><div class="rot">Feito</div><div id="vFeito" class="val">—</div></div>
+    <div><div class="rot">Falta</div><div id="vFalta" class="val">—</div></div>
+  </div>
+  <canvas id="perfil" class="perfil" aria-label="Perfil do relevo"></canvas>
+  <div id="estado" class="estado"></div>
+</section>
+<nav id="menu" class="menu" hidden aria-label="Menu"></nav>
+<script type="module" src="js/ui/app.js"></script>
+</body>
+</html>
