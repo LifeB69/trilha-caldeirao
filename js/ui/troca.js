@@ -30,8 +30,17 @@ export async function receber(api, texto) {
   for (const k of ['perfis', 'caminhadas', 'descobertas']) for (const r of novo[k]) if (!ids[k].has(r.id) || ids[k].get(r.id) < (r.alterado || 0)) await S.db.put(k, r);
   await recarregar(api);
   const remetente = (novo.perfis.find((p) => p.autor === obj.autor)?.versoes || []).at(-1)?.apelido || 'outro celular';
+  // outro celular continuou a MINHA caminhada aberta (o meu tinha parado)? oferece encerrar a minha para não contar em dobro
+  const { candidato, continuacoesDaMinha } = await import('../nucleo/continuar.js');
+  if (S.cam && S.cam.emCurso) {
+    const conts = continuacoesDaMinha(await S.db.todos('caminhadas'), S.cam.id, S.autor);
+    if (conts.length) {
+      fecharMenu();
+      const v = await api.escolher('Sua caminhada continuou em outro celular', `${remetente} continuou esta caminhada no celular dele. Encerrar a sua aqui, para a distância não contar em dobro?`, [{ texto: 'Encerrar a minha', valor: 1 }, { texto: 'Manter as duas', valor: null, classe: 'sec' }], { fechavel: false });
+      if (v) await api.encerrarCaminhada();
+    }
+  }
   // chegou uma caminhada em andamento de outra pessoa? oferece continuar aqui
-  const { candidato } = await import('../nucleo/continuar.js');
   const pos = S.gps && S.p && Date.now() - (S.ultFixReal || 0) < 120000 ? S.p : null;
   const cand = candidato({ caminhadas: await S.db.todos('caminhadas'), eu: S.autor, continuadas: await S.db.conf('continuadas', []), minhaPos: pos, agora: Date.now() });
   if (cand) { fecharMenu(); if (await api.continuarCaminhada(cand.cam, cand)) return; }

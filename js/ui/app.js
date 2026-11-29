@@ -383,7 +383,7 @@ function registrarSw() {
 
 // continuar neste celular a caminhada em andamento que chegou de outra pessoa (info = {posConferida, dist})
 export async function continuarCaminhada(origem, info = {}) {
-  const reg = await S.db.get('perfis', origem.autor);
+  const reg = await S.db.get('perfis', origem.pessoaDe || origem.autor);   // numa corrente, o nome é de quem são os números
   const nome = (reg && reg.versoes && reg.versoes.length && reg.versoes[reg.versoes.length - 1].apelido) || (origem.perfil && origem.perfil.apelido) || 'outra pessoa';
   const e0 = origem.estado || {}, L = S.linha.len, feito = e0.d == null ? null : (e0.sentido === 'volta' ? L + (L - e0.d) : e0.d);
   const onde = info.posConferida ? `Vocês estão a ${Math.round(info.dist)} m do último ponto dela.` : 'Não conferi a distância (o GPS deste celular está desligado).';
@@ -393,7 +393,7 @@ export async function continuarCaminhada(origem, info = {}) {
     if (v !== 'sim') return false;
   }
   if (S.cam && S.cam.emCurso) {
-    const ok = await escolher('Você já tem uma caminhada aberta', `Ela será encerrada e guardada (rastro, ritmo e descobertas) antes de continuar a de ${nome}.`, [{ texto: 'Encerrar e continuar', valor: 1 }, { texto: 'Cancelar', valor: null, classe: 'sec' }], { fechavel: false });
+    const ok = await escolher('Você já tem uma caminhada aberta', `Ela será encerrada e guardada (rastro, ritmo e descobertas) antes de continuar a de ${nome}. Isso não dá para desfazer.`, [{ texto: 'Encerrar e continuar', valor: 1 }, { texto: 'Cancelar', valor: null, classe: 'sec' }], { fechavel: false });
     if (!ok) return false;
     await encerrarCaminhada();
   }

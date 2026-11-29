@@ -10,6 +10,8 @@ export function candidato({ caminhadas, eu, continuadas = [], minhaPos = null, a
   const ok = [];
   for (const c of caminhadas) {
     if (!c.emCurso || c.autor === eu || continuadas.includes(c.id)) continue;
+    if (c.origemAutor === eu) continue;                                     // é a continuação da MINHA caminhada
+    if (caminhadas.some((x) => x.continuacaoDe === c.id && x.autor === eu)) continue;   // já continuei
     const r = expandirRastro(c.rastro || []), u = r[r.length - 1];
     if (!u || agora - u[2] > IDADE_MAX) continue;
     let d = null;
@@ -23,12 +25,18 @@ export function candidato({ caminhadas, eu, continuadas = [], minhaPos = null, a
 // comoQuem: 'eu' (números ficam com o meu perfil) | 'origem' (ficam com quem compartilhou)
 export function montarContinuacao({ origem, eu, comoQuem, meuPerfil, agora = Date.now(), id }) {
   const e = structuredClone(origem.estado || {});
-  delete e.gps;
+  delete e.gps; delete e.distancia;
+  const dono = origem.pessoaDe || origem.autor;                // numa corrente A→B→C, os números seguem com A
   return {
     id, autor: eu, continuacaoDe: origem.id, origemAutor: origem.autor, comoQuem,
-    pessoaDe: comoQuem === 'origem' ? origem.autor : eu,
+    pessoaDe: comoQuem === 'origem' ? dono : eu,
     perfil: comoQuem === 'origem' ? structuredClone(origem.perfil || null) : meuPerfil,
     pessoas: origem.pessoas || 2, inicio: agora, fim: null, emCurso: true,
     trechos: [], paradas: [], rastro: [], estado: e,
   };
+}
+
+// continuações (de outros celulares) da minha caminhada aberta: o meu celular voltou e o de outro também grava
+export function continuacoesDaMinha(caminhadas, minhaId, eu) {
+  return caminhadas.filter((c) => c.continuacaoDe === minhaId && c.autor !== eu);
 }

@@ -45,3 +45,28 @@ test('continuação copia o estado (sem compartilhar referência) e marca de que
   const b = montarContinuacao({ origem: o, eu: 'eu', comoQuem: 'origem', meuPerfil: { apelido: 'Eu' }, agora: AGORA, id: 'n2' });
   assert.equal(b.pessoaDe, 'outro'); assert.equal(b.perfil.peso, 80); assert.equal(b.pessoas, 2);
 });
+
+import { continuacoesDaMinha } from '../js/nucleo/continuar.js';
+
+test('não oferece continuar a continuação da MINHA caminhada (troca de volta)', () => {
+  const contDeB = camDe('b', 5, { id: 'cont-b', continuacaoDe: 'minha-ida', origemAutor: 'eu' });
+  assert.equal(candidato({ caminhadas: [contDeB], eu: 'eu', continuadas: [], agora: AGORA }), null);
+});
+
+test('não oferece de novo se já existe continuação minha dela (mesmo sem a marca em continuadas)', () => {
+  const o = camDe('outro'), minha = { id: 'x', autor: 'eu', continuacaoDe: 'c-outro', emCurso: true };
+  assert.equal(candidato({ caminhadas: [o, minha], eu: 'eu', continuadas: [], agora: AGORA }), null);
+});
+
+test('corrente A→B→C: números ficam com A quando B continuava "como A"', () => {
+  const deB = camDe('b', 5, { id: 'cont-b', continuacaoDe: 'a-ida', origemAutor: 'a', pessoaDe: 'a', perfil: { apelido: 'A' } });
+  const c = montarContinuacao({ origem: deB, eu: 'c', comoQuem: 'origem', meuPerfil: { apelido: 'C' }, agora: AGORA, id: 'n' });
+  assert.equal(c.pessoaDe, 'a'); assert.equal(c.perfil.apelido, 'A');
+  assert.equal(c.estado.distancia, undefined);
+});
+
+test('acha continuações recebidas da minha caminhada aberta', () => {
+  const lista = [{ id: 'k', autor: 'b', continuacaoDe: 'minha' }, { id: 'z', autor: 'b', continuacaoDe: 'outra' }];
+  assert.deepEqual(continuacoesDaMinha(lista, 'minha', 'eu').map((x) => x.id), ['k']);
+  assert.deepEqual(continuacoesDaMinha(lista, 'minha', 'b'), []);   // as minhas próprias não contam
+});
