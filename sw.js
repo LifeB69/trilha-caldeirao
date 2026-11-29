@@ -1,6 +1,6 @@
 // Guarda o app inteiro para abrir sem internet. Versão nova só assume quando o usuário toca em "Usar agora".
 // SUBIR OS DOIS A CADA PUBLICAÇÃO (o app mostra no menu)
-const NUMERO = '2.5', PUBLICADA = '2026-11-29 03:00';
+const NUMERO = '2.5', PUBLICADA = '2026-11-29 02:26';
 const VERSAO = 'trilha-v' + NUMERO;
 const ARQUIVOS = [
   './', 'index.html', 'app.css', 'manifest.json',
