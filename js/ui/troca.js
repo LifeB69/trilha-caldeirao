@@ -1,5 +1,5 @@
 // Troca de dados entre celulares (QR em sequência ou arquivo) e a tela do grupo (só aparece depois de uma troca).
-import { montar, juntarNoLocal, codificar, decodificar, partir, Juntador } from '../nucleo/pacote.js';
+import { montar, juntarNoLocal, codificar, decodificar, partir, Juntador, afinarRastro } from '../nucleo/pacote.js';
 import { resumoGrupo } from '../nucleo/grupo.js';
 import { generate, correction } from '../../vendor/lean-qr.mjs';
 import { el, abrirTela, fecharMenu, registrarItem, compartilharOuBaixar } from './telas.js';
@@ -11,7 +11,11 @@ const DIAS = 14;
 export async function meuPacote(api) {
   const { S } = api;
   const desde = Date.now() - DIAS * 864e5;
-  const caminhadas = (await S.db.todos('caminhadas')).filter((c) => !c.emCurso && (c.fim || c.inicio || 0) > desde);
+  // encerradas dos últimos dias + a MINHA em andamento (rastro afinado), para outro celular poder continuar
+  if (S.cam && S.cam.emCurso) await api.salvar();
+  const caminhadas = (await S.db.todos('caminhadas'))
+    .filter((c) => (!c.emCurso && (c.fim || c.inicio || 0) > desde) || (c.emCurso && c.autor === S.autor))
+    .map((c) => (c.emCurso ? { ...c, rastro: afinarRastro(c.rastro || [], 10) } : c));
   return codificar(montar({ autor: S.autor, perfis: await S.db.todos('perfis'), caminhadas, descobertas: await S.db.todos('descobertas'), desde: 0 }));
 }
 

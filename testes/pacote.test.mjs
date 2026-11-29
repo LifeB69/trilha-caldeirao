@@ -118,3 +118,25 @@ test('parte com índice fora de 1..n é ignorada', () => {
   assert.equal(j.add(fora).completo, undefined);
   assert.ok(j.add(p2).completo);
 });
+
+import { afinarRastro } from '../js/nucleo/pacote.js';
+
+test('afinar rastro: ~3 m entre pontos vira ≥ 10 m e mantém o último', () => {
+  const R = rng(31); let lat = -16.3, lon = -41.79, t = 1764400000000;
+  const pts = Array.from({ length: 3000 }, () => [lat += 2.7e-5 * R.entre(0.8, 1.2), lon += 0, t += 2500]);
+  const fino = expandirRastro(afinarRastro(compactarRastro(pts), 10));
+  assert.ok(fino.length > 700 && fino.length < 1100, String(fino.length));
+  const u = fino.at(-1), v = pts.at(-1);
+  assert.ok(Math.abs(u[0] - v[0]) < 2e-5 && Math.abs(u[2] - v[2]) < 1000);
+});
+
+test('pacote com caminhada em andamento de ~10 km cabe em ≤ 15 QRs', async () => {
+  const R = rng(32); let lat = -16.3, lon = -41.79, t = 1764400000000;
+  const pts = Array.from({ length: 3400 }, () => [lat += 1.5e-5 * R.entre(-1, 1), lon += 2.5e-5 * R.entre(0.5, 1.2), t += 3000]);
+  const cam = { id: 'c', autor: 'a', alterado: t, emCurso: true, pessoas: 2, perfil: { apelido: 'A' }, rastro: afinarRastro(compactarRastro(pts), 10),
+    trechos: Array.from({ length: 180 }, () => ({ d: 55, t: 50, G: 0.012 })), paradas: [{ inicio: t, dur: 120 }],
+    estado: { sentido: 'volta', d: 6000, aprendiz: { kp: 1, s: { global: { Tp: 1, To: 1, D: 1 } } }, paradasM: { Tmov: 1, Tpar: 1 }, est: { Ecum: 1, B: 0 }, avisadas: ['idaA1', 'idaA2'], chegou: { ida: 1 } } };
+  const s = await codificar(montar({ autor: 'a', perfis: [{ id: 'a', autor: 'a', alterado: 1, versoes: [{ apelido: 'A' }] }], caminhadas: [cam], descobertas: [] }));
+  const n = partir(s).length;
+  assert.ok(n <= 15, `${n} QRs`);
+});

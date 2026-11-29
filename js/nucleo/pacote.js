@@ -36,6 +36,17 @@ export function expandirRastro(d) {
   return out;
 }
 
+// rastro compactado → só pontos a ≥ minDist m do último mantido (e sempre o último): pacote menor
+export function afinarRastro(compacto, minDist = 10) {
+  const pts = expandirRastro(compacto); if (pts.length < 3) return compacto;
+  const KX = 111320 * Math.cos(pts[0][0] * Math.PI / 180), KY = 110574, out = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    const u = out[out.length - 1], p = pts[i];
+    if (i === pts.length - 1 || Math.hypot((p[1] - u[1]) * KX, (p[0] - u[0]) * KY) >= minDist) out.push(p);
+  }
+  return compactarRastro(out);
+}
+
 // base45 (RFC 9285): cabe no modo alfanumérico do QR
 const B45 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
 export function base45(bytes) {
