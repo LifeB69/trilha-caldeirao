@@ -8,7 +8,7 @@ const el = (tag, attrs = {}, ...filhos) => {
 export { el };
 
 let menu;
-export function fecharMenu() { menu.hidden = true; menu.replaceChildren(); }
+export function fecharMenu() { menu ||= document.getElementById('menu'); menu.hidden = true; menu.replaceChildren(); }
 export function abrirTela(titulo, ...conteudo) {
   menu = document.getElementById('menu');
   menu.replaceChildren(el('button', { class: 'prim', onclick: fecharMenu }, '← Voltar ao mapa'), el('h2', {}, titulo), ...conteudo);

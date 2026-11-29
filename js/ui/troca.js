@@ -30,6 +30,11 @@ export async function receber(api, texto) {
   for (const k of ['perfis', 'caminhadas', 'descobertas']) for (const r of novo[k]) if (!ids[k].has(r.id) || ids[k].get(r.id) < (r.alterado || 0)) await S.db.put(k, r);
   await recarregar(api);
   const remetente = (novo.perfis.find((p) => p.autor === obj.autor)?.versoes || []).at(-1)?.apelido || 'outro celular';
+  // chegou uma caminhada em andamento de outra pessoa? oferece continuar aqui
+  const { candidato } = await import('../nucleo/continuar.js');
+  const pos = S.gps && S.p && Date.now() - (S.ultFixReal || 0) < 120000 ? S.p : null;
+  const cand = candidato({ caminhadas: await S.db.todos('caminhadas'), eu: S.autor, continuadas: await S.db.conf('continuadas', []), minhaPos: pos, agora: Date.now() });
+  if (cand) { fecharMenu(); if (await api.continuarCaminhada(cand.cam, cand)) return; }
   abrirTela('Dados recebidos',
     el('p', {}, `De ${remetente}: ${contagem.perfis} perfil(is), ${contagem.caminhadas} caminhada(s), ${contagem.descobertas} rota(s) descoberta(s) novas ou atualizadas.`),
     el('button', { class: 'prim', onclick: () => telaGrupo(api) }, 'Ver o grupo'));

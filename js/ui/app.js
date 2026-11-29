@@ -6,6 +6,7 @@ import { montarMenu } from './telas.js';
 import { criarLinha, proximaCurva, situacao, pontoEm } from '../nucleo/rota.js';
 import { FiltroGps } from '../nucleo/gps.js';
 import { Processador, montarTravessia } from '../nucleo/processar.js';
+import { montarContinuacao } from '../nucleo/continuar.js';
 import { Aprendiz, Paradas, EstadoCansaco, prever, kPerfil } from '../nucleo/ritmo.js';
 import { criarRelevo } from '../nucleo/relevo.js';
 import { dist, rumo, difAng } from '../nucleo/geo.js';
@@ -75,7 +76,7 @@ export async function encerrarCaminhada() {
   S.ganchos.caminhada.forEach((f) => f('fim'));
   S.cam.fim = agora(); S.cam.emCurso = false;
   await salvar();
-  S.cam = null; S.rastro = [];
+  S.cam = null; S.rastro = []; S.rastroAnterior = null;
   mapa.setCamadas({ rastro: [] });
   aviso('Caminhada encerrada e guardada.');
   atualizar();
@@ -108,6 +109,7 @@ async function retomar() {
   novoProcessador(e.estT ?? null);
   S.filtro = new FiltroGps(); S.filtro.distancia = e.distancia || 0;
   if (S.rastro.length) { const u = S.rastro[S.rastro.length - 1]; S.p = [u[0], u[1]]; }
+  if (c.continuacaoDe) { const o = await S.db.get('caminhadas', c.continuacaoDe); S.rastroAnterior = o ? expandirRastro(o.rastro || []) : null; }
   S.avisadas = new Set(e.avisadas || []); S.chegou = e.chegou || {};
   // o toque em "Continuar" também libera a vibração (o Chrome bloqueia antes do primeiro toque)
   await escolher('Caminhada retomada', `Continuando de onde parou (${S.sentido === 'ida' ? 'ida' : 'volta'}).`, [{ texto: 'Continuar', valor: 1 }], { fechavel: false });
@@ -139,7 +141,7 @@ const MOTIVO = { precisao: 'sinal fraco', aguardando: 'esperando precisão melho
 function aoFix(pos) {
   const c = pos.coords, t = SIM ? agora() : pos.timestamp;
   const r = S.filtro.push({ lat: c.latitude, lon: c.longitude, acc: c.accuracy, t });
-  if (r.aceito) S.ultFix = agora();
+  if (r.aceito) { S.ultFix = agora(); S.ultFixReal = Date.now(); }
   if (!r.aceito) { if (MOTIVO[r.motivo]) estado(`GPS: ${MOTIVO[r.motivo]} (precisão ${Math.round(c.accuracy)} m)`); return; }
   estado(`GPS ok · precisão ${Math.round(r.acc)} m`);
   if (!S.p && S.seguir) mapa.zoomPara(600);            // primeira posição: aproxima
@@ -283,7 +285,7 @@ export function atualizar() {
     else $('faixa').hidden = true;
   }
   // mapa
-  mapa.setCamadas({ eu: S.p ? { p: S.p, acc: S.acc, rumo: S.giroModo === 'bussola' ? S.bussola : S.rumoMov } : null, rastro: S.rastro, destaque: pc && pc.falta < 300 ? pc.curva.id : null });
+  mapa.setCamadas({ eu: S.p ? { p: S.p, acc: S.acc, rumo: S.giroModo === 'bussola' ? S.bussola : S.rumoMov } : null, rastro: S.rastroAnterior ? S.rastroAnterior.concat(S.rastro) : S.rastro, destaque: pc && pc.falta < 300 ? pc.curva.id : null });
   if (S.giroModo === 'rumo' && S.rumoMov != null) mapa.setGiro(S.rumoMov);
   if (S.seguir && S.p) mapa.centrar(S.p);
   perfil(d);
@@ -379,6 +381,42 @@ function registrarSw() {
   });
 }
 
+// continuar neste celular a caminhada em andamento que chegou de outra pessoa (info = {posConferida, dist})
+export async function continuarCaminhada(origem, info = {}) {
+  const reg = await S.db.get('perfis', origem.autor);
+  const nome = (reg && reg.versoes && reg.versoes.length && reg.versoes[reg.versoes.length - 1].apelido) || (origem.perfil && origem.perfil.apelido) || 'outra pessoa';
+  const e0 = origem.estado || {}, L = S.linha.len, feito = e0.d == null ? null : (e0.sentido === 'volta' ? L + (L - e0.d) : e0.d);
+  const onde = info.posConferida ? `Vocês estão a ${Math.round(info.dist)} m do último ponto dela.` : 'Não conferi a distância (o GPS deste celular está desligado).';
+  let v = await escolher(`Continuar a caminhada de ${nome}?`, `${e0.sentido === 'volta' ? 'Na volta' : 'Na ida'}${feito != null ? `, ${km(feito)} feitos` : ''}. ${onde} Este celular passa a gravar daqui, com o ritmo que já foi aprendido.`, [{ texto: 'Continuar', valor: 'sim' }, { texto: 'Não', valor: 'nao', classe: 'sec' }], { fechavel: false });
+  if (v !== 'sim') {
+    v = await escolher('Tem certeza?', `A caminhada de ${nome} não vai continuar neste celular. Dá para ler o QR de novo depois.`, [{ texto: 'Sim, não continuar', valor: 'nao' }, { texto: 'Voltar e continuar', valor: 'sim', classe: 'sec' }], { fechavel: false });
+    if (v !== 'sim') return false;
+  }
+  if (S.cam && S.cam.emCurso) {
+    const ok = await escolher('Você já tem uma caminhada aberta', `Ela será encerrada e guardada (rastro, ritmo e descobertas) antes de continuar a de ${nome}.`, [{ texto: 'Encerrar e continuar', valor: 1 }, { texto: 'Cancelar', valor: null, classe: 'sec' }], { fechavel: false });
+    if (!ok) return false;
+    await encerrarCaminhada();
+  }
+  const meu = await perfilAtual();
+  const como = await escolher('Continuar como quem?', `Os números desta parte ficam com quem você escolher. Os dados pessoais de ${nome} não aparecem aqui.`, [{ texto: `Com o meu perfil${meu ? ` (${meu.apelido})` : ''}`, valor: 'eu' }, { texto: `Como ${nome}`, valor: 'origem' }], { fechavel: false });
+  const nova = montarContinuacao({ origem, eu: S.autor, comoQuem: como, meuPerfil: meu, agora: agora(), id: crypto.randomUUID() });
+  const e = nova.estado;
+  S.sentido = e.sentido || 'ida'; S.db.setConf('sentido', S.sentido);
+  S.aprendiz = e.aprendiz ? new Aprendiz({ estado: e.aprendiz }) : new Aprendiz({ kPerfil: kPerfil(nova.perfil) });
+  S.paradas = new Paradas(e.paradasM || {}); S.est = new EstadoCansaco(e.est || {});
+  S.filtro = new FiltroGps(); S.rastro = []; S.d = e.d ?? null; S.avisadas = new Set(e.avisadas || []); S.chegou = e.chegou || {};
+  S.cam = nova; novoProcessador(null);
+  S.rastroAnterior = expandirRastro(origem.rastro || []);
+  const cont = await S.db.conf('continuadas', []); cont.push(origem.id); await S.db.setConf('continuadas', cont);
+  $('novaVersao').hidden = true;
+  S.ganchos.caminhada.forEach((f) => f('inicio'));
+  await salvar();
+  if (!S.gps) ligarGps();
+  S.ultPrev = 0; botoes(); atualizar();
+  aviso(`Continuando a caminhada de ${nome}.`);
+  return true;
+}
+
 // versão que está rodando (vem do service worker): {numero, publicada} ou null
 export function versaoAtual() {
   const c = navigator.serviceWorker && navigator.serviceWorker.controller;
@@ -420,7 +458,7 @@ function simular() {
   }, 50);
 }
 
-export const api = { S, mapa: null, versaoAtual, procurarAtualizacao, agora, atualizar, salvar, encerrarCaminhada, aplicarTema, perfilAtual, faixa, aviso, escolher, ligarGps, desligarGps, usarTravessia, SIM };
+export const api = { S, mapa: null, versaoAtual, procurarAtualizacao, continuarCaminhada, agora, atualizar, salvar, encerrarCaminhada, aplicarTema, perfilAtual, faixa, aviso, escolher, ligarGps, desligarGps, usarTravessia, SIM };
 
 async function iniciar() {
   await carregar();
