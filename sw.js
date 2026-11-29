@@ -1,5 +1,7 @@
 // Guarda o app inteiro para abrir sem internet. Versão nova só assume quando o usuário toca em "Usar agora".
-const VERSAO = 'trilha-v2-3';   // SUBIR A CADA PUBLICAÇÃO
+// SUBIR OS DOIS A CADA PUBLICAÇÃO (o app mostra no menu)
+const NUMERO = '2.4', PUBLICADA = '2026-11-28 23:10';
+const VERSAO = 'trilha-v' + NUMERO;
 const ARQUIVOS = [
   './', 'index.html', 'app.css', 'manifest.json',
   'js/ui/app.js', 'js/ui/mapa.js', 'js/ui/armazem.js', 'js/ui/dialogo.js', 'js/ui/telas.js', 'js/ui/perfil.js', 'js/ui/descobertas.js', 'js/ui/troca.js', 'vendor/lean-qr.mjs',
@@ -14,7 +16,10 @@ self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSAO).then((
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('trilha-') && k !== VERSAO).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
-self.addEventListener('message', (e) => { if (e.data === 'pular') self.skipWaiting(); });
+self.addEventListener('message', (e) => {
+  if (e.data === 'pular') self.skipWaiting();
+  if (e.data === 'versao' && e.ports[0]) e.ports[0].postMessage({ numero: NUMERO, publicada: PUBLICADA });
+});
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   e.respondWith(caches.open(VERSAO).then((c) => c.match(e.request, { ignoreSearch: true }).then((r) => r || fetch(e.request))));

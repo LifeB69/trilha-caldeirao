@@ -353,20 +353,56 @@ function ligarBotoes() {
 // ---------- atualização do app (service worker) ----------
 function registrarSw() {
   if (!('serviceWorker' in navigator)) return;
-  navigator.serviceWorker.register('sw.js').then((reg) => {
-    const checar = () => {
-      if (!reg.waiting || !navigator.serviceWorker.controller) return;
-      if (S.cam && S.cam.emCurso) { setTimeout(checar, 60000); return; }      // nunca no meio de uma caminhada
-      $('novaVersao').hidden = false;
-      $('bAtualizar').onclick = () => reg.waiting && reg.waiting.postMessage('pular');
-    };
-    checar();
-    reg.addEventListener('updatefound', () => { const w = reg.installing; w && w.addEventListener('statechange', () => { if (w.state === 'installed') checar(); }); });
+  const mostrarFaixa = () => {
+    const reg = S.reg;
+    if (!reg || !reg.waiting || !navigator.serviceWorker.controller) return;
+    if (S.cam && S.cam.emCurso) { setTimeout(mostrarFaixa, 60000); return; }      // nunca no meio de uma caminhada
+    $('novaVersao').hidden = false;
+    $('bAtualizar').onclick = () => reg.waiting && reg.waiting.postMessage('pular');
+  };
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+    S.reg = reg;
+    mostrarFaixa();
+    reg.addEventListener('updatefound', () => { const w = reg.installing; w && w.addEventListener('statechange', () => { if (w.state === 'installed') mostrarFaixa(); }); });
   }).catch(() => {});
   let recarregando = false; const tinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && !recarregando) { recarregando = true; location.reload(); } });
-  // M10: avisa uma vez quando já dá para usar sem internet
-  navigator.serviceWorker.ready.then(async () => { if (!(await S.db.conf('offlineAvisado', false))) { await S.db.setConf('offlineAvisado', true); aviso('Pronto: o mapa já funciona sem internet.', 5000); } });
+  navigator.serviceWorker.ready.then(async () => {
+    if (!(await S.db.conf('offlineAvisado', false))) { await S.db.setConf('offlineAvisado', true); aviso('Pronto: o mapa já funciona sem internet.', 5000); }
+    // versão nova chegou neste celular? guarda quando
+    const v = await versaoAtual();
+    if (v && v.numero !== (await S.db.conf('versaoVista', null))) {
+      const primeira = !(await S.db.conf('versaoVista', null));
+      await S.db.setConf('versaoVista', v.numero); await S.db.setConf('atualizadaEm', Date.now());
+      if (!primeira) aviso(`Mapa atualizado para a versão ${v.numero}.`, 5000);
+    }
+  });
+}
+
+// versão que está rodando (vem do service worker): {numero, publicada} ou null
+export function versaoAtual() {
+  const c = navigator.serviceWorker && navigator.serviceWorker.controller;
+  if (!c) return Promise.resolve(null);
+  return new Promise((ok) => {
+    const ch = new MessageChannel(); const t = setTimeout(() => ok(null), 2000);
+    ch.port1.onmessage = (e) => { clearTimeout(t); ok(e.data); };
+    c.postMessage('versao', [ch.port2]);
+  });
+}
+
+// botão do menu: procura agora e oferece a versão nova
+export async function procurarAtualizacao() {
+  if (!navigator.onLine) { aviso('Sem internet: conecte e tente de novo.'); return; }
+  const reg = S.reg; if (!reg) { aviso('Não deu para procurar: abra pelo link no Chrome.'); return; }
+  aviso('Procurando atualização…', 15000);
+  try { await reg.update(); } catch { aviso('Não consegui falar com o site. Tente de novo.'); return; }
+  const t0 = Date.now();
+  while (!reg.waiting && reg.installing && Date.now() - t0 < 20000) await new Promise((r) => setTimeout(r, 300));
+  const v = await versaoAtual();
+  if (!reg.waiting) { aviso(`Você já tem a versão mais recente${v ? ` (${v.numero})` : ''}.`, 5000); return; }
+  const texto = S.cam && S.cam.emCurso ? 'O mapa recarrega e a caminhada continua de onde está.' : 'O mapa recarrega em seguida.';
+  const ok = await escolher('Nova versão disponível', texto, [{ texto: 'Atualizar agora', valor: 1 }, { texto: 'Depois', valor: null, classe: 'sec' }]);
+  if (ok) { if (S.cam) await salvar(); reg.waiting.postMessage('pular'); }
 }
 
 // ---------- simulação (?sim=1) ----------
@@ -384,7 +420,7 @@ function simular() {
   }, 50);
 }
 
-export const api = { S, mapa: null, agora, atualizar, salvar, encerrarCaminhada, aplicarTema, perfilAtual, faixa, aviso, escolher, ligarGps, desligarGps, usarTravessia, SIM };
+export const api = { S, mapa: null, versaoAtual, procurarAtualizacao, agora, atualizar, salvar, encerrarCaminhada, aplicarTema, perfilAtual, faixa, aviso, escolher, ligarGps, desligarGps, usarTravessia, SIM };
 
 async function iniciar() {
   await carregar();

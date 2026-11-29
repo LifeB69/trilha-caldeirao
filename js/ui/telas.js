@@ -21,7 +21,13 @@ export function registrarItem(item) { itensExtras.push(item); }   // {texto, mos
 export async function montarMenu(api) {
   const extras = [];
   for (const it of itensExtras) if (!it.mostrar || (await it.mostrar(api))) extras.push(el('button', { onclick: () => it.abrir(api) }, it.texto));
+  const v = await api.versaoAtual(), em = await api.S.db.conf('atualizadaEm', null);
+  const fmt = (ms) => new Date(ms).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const pub = v ? v.publicada.replace(/^(\d{4})-(\d{2})-(\d{2}) /, '$3/$2 ') : null;
+  const linhaVersao = el('p', { class: 'sub' }, v ? `Versão ${v.numero} · publicada em ${pub}${em ? ` · neste celular desde ${fmt(em)}` : ''}` : 'Versão: abra uma vez com internet para guardar o app.');
   abrirTela('Menu',
+    linhaVersao,
+    el('button', { onclick: () => { fecharMenu(); api.procurarAtualizacao(); } }, 'Procurar atualização'),
     ...extras,
     el('button', { onclick: () => ajuda(api) }, 'Ajuda: como usar'),
     el('button', { onclick: () => { api.aplicarTema(api.S.tema === 'claro' ? 'escuro' : 'claro'); api.S.db.setConf('tema', api.S.tema); fecharMenu(); } }, api.S.tema === 'claro' ? 'Tema escuro (gasta menos bateria)' : 'Tema claro (melhor no sol forte)'),
