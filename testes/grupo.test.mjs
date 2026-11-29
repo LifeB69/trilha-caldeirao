@@ -45,3 +45,23 @@ test('distância medida usa a do filtro da caminhada quando existe', () => {
   const r = resumoGrupo({ eu: 'a', perfis: [perfil('a', 'A', 3)], caminhadas: [c] });
   assert.equal(r.pessoas[0].distancia, 6400);
 });
+
+test('B continuou "como A": A soma as duas partes e B não ganha números por isso', () => {
+  const ida = { ...cam('a', 2), id: 'a-ida', emCurso: true };                         // celular de A morreu no meio
+  const cont = { ...cam('b', 2, 0.0001), id: 'b-cont', continuacaoDe: 'a-ida', pessoaDe: 'a' };
+  const r = resumoGrupo({ eu: 'b', perfis: [perfil('a', 'A', 3), perfil('b', 'B', 4)], caminhadas: [ida, cont] });
+  const a = r.pessoas.find((p) => p.autor === 'a'), b = r.pessoas.find((p) => p.autor === 'b');
+  assert.equal(a.fonte, 'medido');
+  assert.equal(a.distancia, 12000);
+  assert.notEqual(b.fonte, 'medido');
+});
+
+test('B continuou "como B": cada um fica com a sua parte', () => {
+  const ida = { ...cam('a', 2), id: 'a-ida', emCurso: true };
+  const cont = { ...cam('b', 2, 0.0001), id: 'b-cont', continuacaoDe: 'a-ida', pessoaDe: 'b' };
+  const r = resumoGrupo({ eu: 'b', perfis: [perfil('a', 'A', 3), perfil('b', 'B', 4)], caminhadas: [ida, cont] });
+  assert.equal(r.pessoas.find((p) => p.autor === 'a').fonte, 'medido');
+  assert.equal(r.pessoas.find((p) => p.autor === 'a').distancia, 6000);
+  assert.equal(r.pessoas.find((p) => p.autor === 'b').distancia, 6000);
+  assert.equal(r.pessoas.find((p) => p.autor === 'b').fonte, 'medido');
+});

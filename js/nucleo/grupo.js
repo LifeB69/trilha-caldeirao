@@ -22,17 +22,19 @@ function minutosJuntos(ra, rb) {
 }
 
 export function resumoGrupo({ eu, perfis, caminhadas }) {
-  const cams = caminhadas.filter((c) => c.inicio && !c.emCurso);
+  // em andamento só conta se alguém continuou (o celular dela parou ali)
+  const cams = caminhadas.filter((c) => c.inicio && (!c.emCurso || caminhadas.some((x) => x.continuacaoDe === c.id)));
+  const dono = (c) => c.pessoaDe || c.autor;                 // de quem são os números
   const recente = cams.reduce((m, c) => Math.max(m, c.inicio), 0);
   const dia = recente ? diaDe(recente) : null;
   const doDia = cams.filter((c) => dia && diaDe(c.inicio) === dia);
   const meu = ultimaVersao(perfis.find((p) => p.autor === eu) || {});
-  const minhas = doDia.filter((c) => c.autor === eu);
+  const minhas = doDia.filter((c) => dono(c) === eu);
   const comGente = minhas.some((c) => (c.pessoas || 1) >= 2);
   const pessoas = [];
   for (const p of perfis) {
     const v = ultimaVersao(p); if (!v) continue;
-    const proprias = doDia.filter((c) => c.autor === p.autor && (c.trechos || []).length);   // sem trechos não dá para medir
+    const proprias = doDia.filter((c) => dono(c) === p.autor && (c.trechos || []).length);   // sem trechos não dá para medir
     const base = proprias.length ? proprias : (p.autor !== eu && comGente ? minhas : []);
     const trechos = base.flatMap((c) => c.trechos || []);
     pessoas.push({
