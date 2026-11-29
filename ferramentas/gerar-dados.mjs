@@ -203,12 +203,19 @@ for (const a of alternativas) {
   }
 }
 forks.sort((x, y) => x.d - y.d);
+// 1) junta bifurcações vizinhas (< 25 m) somando os nomes dos caminhos
+const grupos = [];
 for (const f of forks) {
-  if (curvas.some((c) => Math.abs(c.d - f.d) < 30)) continue;                 // já tem curva ali
-  const viz = curvas.find((c) => c.tipo === 'bifurcacao' && Math.abs(c.d - f.d) < 25);
-  if (viz) { if (!viz.ramo.includes(f.ramo)) viz.ramo += ' / ' + f.ramo; continue; }
-  const p = pontoEm(f.d);
-  curvas.push({ d: f.d, lat: p[0], lon: p[1], ang: Math.round(f.ang), lado: f.ang < 0 ? 'direita' : 'esquerda', tipo: 'bifurcacao', ramo: f.ramo });
+  const g = grupos.find((x) => Math.abs(x.d - f.d) < 25);
+  if (g) { if (!g.ramos.includes(f.ramo)) g.ramos.push(f.ramo); } else grupos.push({ d: f.d, ang: f.ang, ramos: [f.ramo] });
+}
+// 2) perto de uma curva (< 30 m), o nome do outro caminho vai para a curva; senão vira bifurcação
+for (const g of grupos) {
+  const ramo = g.ramos.join(' / ');
+  const c = curvas.find((x) => x.tipo === 'curva' && Math.abs(x.d - g.d) < 30);
+  if (c) { c.ramo = c.ramo ? c.ramo + ' / ' + ramo : ramo; continue; }
+  const p = pontoEm(g.d);
+  curvas.push({ d: g.d, lat: p[0], lon: p[1], ang: Math.round(g.ang), lado: g.ang < 0 ? 'direita' : 'esquerda', tipo: 'bifurcacao', ramo });
 }
 curvas.sort((a, b) => a.d - b.d);
 const curvasF = curvas.filter((c, i) => i === 0 || c.d - curvas[i - 1].d > 15)

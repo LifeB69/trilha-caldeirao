@@ -62,6 +62,7 @@ async function iniciarCaminhada() {
   S.d = null;
   S.cam = { id: crypto.randomUUID(), autor: S.autor, inicio: agora(), fim: null, emCurso: true, pessoas, perfil, trechos: [], paradas: [] };
   novoProcessador(null);
+  $('novaVersao').hidden = true;
   S.ganchos.caminhada.forEach((f) => f('inicio'));
   await salvar();
   return true;
@@ -93,6 +94,11 @@ const salvarDepois = () => { if (!tSalvar) tSalvar = setTimeout(() => { tSalvar 
 async function retomar() {
   const c = (await S.db.todos('caminhadas')).find((x) => x.emCurso && x.autor === S.autor);
   if (!c) return;
+  // aberta há mais de 6 h (ex.: teste de ontem não encerrado): perguntar
+  if (Date.now() - (c.alterado || c.inicio) > 6 * 3600e3) {
+    const v = await escolher('Caminhada antiga aberta', `Começou em ${new Date(c.inicio).toLocaleString('pt-BR')} e não foi encerrada.`, [{ texto: 'Encerrar e começar nova', valor: 'nova' }, { texto: 'Continuar essa', valor: 'cont', classe: 'sec' }], { fechavel: false });
+    if (v === 'nova') { c.emCurso = false; c.fim = c.alterado || c.inicio; await S.db.put('caminhadas', c); return; }
+  }
   S.cam = c; const e = c.estado || {};
   S.rastro = expandirRastro(c.rastro || []);
   S.sentido = e.sentido || S.sentido; S.d = e.d ?? null;
@@ -140,6 +146,12 @@ function aoFix(pos) {
   S.p = r.p; S.acc = r.acc;
   S.sit = situacao({ linha: S.linha, alternativas: S.alts, descobertas: S.descLinhas, p: r.p, acc: r.acc, d: S.d });
   S.d = S.sit.d;
+  if (S.sit.fora && !S.foraAvisado) { S.foraAvisado = true; navigator.vibrate?.([500, 200, 500]); } else if (!S.sit.fora) S.foraAvisado = false;
+  // chegou ao Caldeirão e começou a voltar sem tocar em "Ida": muda para a volta sozinho
+  if (S.sentido === 'ida' && S.chegou.ida && S.d < S.linha.len - 150) {
+    S.sentido = 'volta'; S.db.setConf('sentido', 'volta'); S.ultPrev = 0; botoes();
+    faixa('Volta: mudei para a volta sozinho. Destino agora é o início.', '', 10000); navigator.vibrate?.([300, 100, 300]);
+  }
   // na travessia da fazenda não há caminho conhecido: afastar-se da reta não é "fora da rota"
   if (S.sit.fora && S.sit.dist < 150 && pisoEm(S.sit.d) === 'fazenda') { S.sit.fora = false; S.sit.fazenda = true; }
   // rumo do movimento (≥ 15 m atrás, se andou a > 0,5 m/s)
@@ -216,7 +228,7 @@ function estado(t) { $('estado').textContent = t; }
 const SETAS = { curva: { esquerda: '↰', direita: '↱' }, bifurcacao: { esquerda: '↖', direita: '↗' } };
 function textoCurva(c) {
   if (c.tipo === 'bifurcacao') return { t: `Mantenha à ${c.lado}`, sub: c.ramo ? `sai caminho: ${c.ramo}` : 'sai outro caminho' };
-  return { t: `Vire à ${c.lado}`, sub: '' };
+  return { t: `Vire à ${c.lado}`, sub: c.ramo ? `não pegue: ${c.ramo}` : '' };
 }
 
 export function atualizar() {

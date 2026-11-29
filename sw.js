@@ -1,5 +1,5 @@
 // Guarda o app inteiro para abrir sem internet. Versão nova só assume quando o usuário toca em "Usar agora".
-const VERSAO = 'trilha-v2-2';   // SUBIR A CADA PUBLICAÇÃO
+const VERSAO = 'trilha-v2-3';   // SUBIR A CADA PUBLICAÇÃO
 const ARQUIVOS = [
   './', 'index.html', 'app.css', 'manifest.json',
   'js/ui/app.js', 'js/ui/mapa.js', 'js/ui/armazem.js', 'js/ui/dialogo.js', 'js/ui/telas.js', 'js/ui/perfil.js', 'js/ui/descobertas.js', 'js/ui/troca.js', 'vendor/lean-qr.mjs',

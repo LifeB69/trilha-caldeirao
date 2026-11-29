@@ -31,3 +31,17 @@ test('grupo: sem caminhada minha com 2+ pessoas, quem não gravou fica sem núme
   assert.equal(c.fonte, null);
   assert.equal(r.ranking.length, 1);
 });
+
+test('quem gravou mas ficou sem trechos não aparece como medido com 0 %', () => {
+  const vazia = { ...cam('b', 3, 0.0001), trechos: [] };
+  const r = resumoGrupo({ eu: 'a', perfis: [perfil('a', 'A', 3), perfil('b', 'B', 4)], caminhadas: [cam('a', 3), vazia] });
+  const b = r.pessoas.find((p) => p.autor === 'b');
+  assert.equal(b.fonte, 'estimado');
+  assert.ok(r.ranking.find((x) => x.autor === 'b').relativo > 0);
+});
+
+test('distância medida usa a do filtro da caminhada quando existe', () => {
+  const c = { ...cam('a', 1), estado: { distancia: 6400 } };
+  const r = resumoGrupo({ eu: 'a', perfis: [perfil('a', 'A', 3)], caminhadas: [c] });
+  assert.equal(r.pessoas[0].distancia, 6400);
+});

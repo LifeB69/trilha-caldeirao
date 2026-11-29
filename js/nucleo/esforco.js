@@ -13,7 +13,8 @@ const PAR = { 1: 1, 2: 2, 3: 3, 4: 5, 5: 7 };
 // ml/kg/min
 export function vo2max({ idade, genero, peso, altura, cond }) {
   const imc = peso / (altura / 100) ** 2;
-  return 56.363 + 1.921 * (PAR[cond] ?? 3) - 0.381 * idade - 0.754 * imc + 10.987 * (genero === 'masculino' ? 1 : 0);
+  const v = 56.363 + 1.921 * (PAR[cond] ?? 3) - 0.381 * idade - 0.754 * imc + 10.987 * (genero === 'masculino' ? 1 : 0);
+  return Math.max(15, v);                              // a fórmula sai do intervalo válido em idade/IMC extremos
 }
 const pMax = (perfil) => vo2max(perfil) * 20.9 / 60;           // W/kg
 

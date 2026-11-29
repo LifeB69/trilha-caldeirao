@@ -57,3 +57,7 @@ test('ranking de dez: ordenado, 10 itens, empates simétricos', () => {
   const by = Object.fromEntries(r.map((x) => [x.autor, x]));
   for (const x of r) for (const y of x.empateCom) assert.ok(by[y].empateCom.includes(x.autor), `${x.autor}~${y}`);
 });
+
+test('VO2máx nunca fica absurdo (mínimo 15) fora da faixa da fórmula', () => {
+  assert.ok(vo2max({ idade: 80, genero: 'feminino', peso: 120, altura: 160, cond: 1 }) >= 15);
+});

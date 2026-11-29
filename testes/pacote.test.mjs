@@ -103,3 +103,18 @@ test('pacote real que começa com espaço (válido no base45) é lido', async ()
   assert.equal(obj.perfis[0].versoes[0].apelido, 'Ana');
   assert.deepEqual(await decodificar(real + '\r\n'), obj);
 });
+
+test('dois celulares mostrando QR ao mesmo tempo: os dois pacotes completam', () => {
+  const a = partir('A'.repeat(3000), 600), b = partir('B'.repeat(3000), 600);
+  const j = new Juntador(); const completos = [];
+  for (let i = 0; i < Math.max(a.length, b.length); i++) for (const p of [a[i], b[i]]) { if (!p) continue; const r = j.add(p); if (r.completo) completos.push(r.completo[0]); }
+  assert.deepEqual(completos.sort(), ['A', 'B']);
+});
+
+test('parte com índice fora de 1..n é ignorada', () => {
+  const j = new Juntador(), [p1, p2] = partir('ABCDEF'.repeat(150), 600);
+  j.add(p1);
+  const fora = p2.replace(/^TR1\/([0-9A-Z]+)\/2\//, 'TR1/$1/9/');
+  assert.equal(j.add(fora).completo, undefined);
+  assert.ok(j.add(p2).completo);
+});

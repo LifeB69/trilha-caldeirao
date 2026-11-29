@@ -6,11 +6,13 @@ export const ABRE = 25, FECHA = 15, MIN = 30, P90_MAX = 15, FRECHET_MAX = 25, SE
 export class Detector {
   constructor() { this.buf = []; this.fora = 0; this.aberto = false; this.perto = null; }
 
-  // p: [lat, lon]; distAoConhecido: m até a linha conhecida mais próxima
-  push(p, distAoConhecido) {
+  // p: [lat, lon]; distAoConhecido: m até a linha conhecida mais próxima; acc: precisão (desconta até 15 m)
+  push(p, distAoConhecido, acc = 0) {
+    distAoConhecido -= Math.min(acc || 0, 15);
     if (distAoConhecido > ABRE) {
-      if (!this.buf.length && this.perto) this.buf.push(this.perto);   // liga a descoberta à linha conhecida
-      if (this.buf.length) this.fora += dist(this.buf[this.buf.length - 1], p);
+      const ligacao = !this.buf.length && this.perto;
+      if (ligacao) this.buf.push(this.perto);                        // liga a descoberta à linha conhecida
+      if (this.buf.length && !ligacao) this.fora += dist(this.buf[this.buf.length - 1], p);  // a ligação não conta
       this.buf.push(p);
       if (this.fora >= MIN) this.aberto = true;
       return null;
@@ -21,12 +23,13 @@ export class Detector {
       return ev;
     }
     if (this.buf.length) { this.fora += dist(this.buf[this.buf.length - 1], p); this.buf.push(p); }  // entre 15 e 25: segue o que estiver aberto
+    else this.perto = p;                                            // senão, este é o ponto de ligação mais recente
     return null;
   }
 
   fechar() {
     const ev = this.aberto && this.fora >= MIN ? { tipo: 'novo', pts: this.buf } : null;
-    this.buf = []; this.fora = 0; this.aberto = false;
+    this.buf = []; this.fora = 0; this.aberto = false; this.perto = null;
     return ev;
   }
 }

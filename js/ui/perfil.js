@@ -44,7 +44,7 @@ export async function telaPerfil(api) {
     ...campo('pNome', 'Nome (opcional)', { value: v.nome || '', autocomplete: 'name', maxlength: '60' }),
     ...campo('pIdade', 'Idade', { type: 'number', inputmode: 'numeric', value: v.idade ?? '', min: '8', max: '100' }),
     ...sel('pGenero', 'Gênero', { '': 'Escolha', ...GENEROS }, v.genero || ''),
-    ...campo('pPeso', 'Peso (kg)', { type: 'number', inputmode: 'decimal', step: '0.1', value: v.peso ?? '' }),
+    ...campo('pPeso', 'Peso (kg)', { type: 'text', inputmode: 'decimal', value: v.peso ?? '' }),   // texto: aceita vírgula do teclado Samsung
     ...campo('pAltura', 'Altura (cm)', { type: 'number', inputmode: 'numeric', value: v.altura ?? '' }),
     ...sel('pCond', 'Condicionamento', { '': 'Escolha', ...NIVEIS }, v.cond || ''),
     erro,
@@ -53,7 +53,8 @@ export async function telaPerfil(api) {
   form.onsubmit = async (e) => {
     e.preventDefault();
     const g = (id) => document.getElementById(id).value;
-    const d = { apelido: g('pApelido').trim(), nome: g('pNome').trim(), idade: +g('pIdade'), genero: g('pGenero'), peso: +g('pPeso'), altura: +g('pAltura'), cond: +g('pCond') };
+    const num = (id) => +g(id).replace(',', '.').trim();
+    const d = { apelido: g('pApelido').trim(), nome: g('pNome').trim(), idade: num('pIdade'), genero: g('pGenero'), peso: num('pPeso'), altura: num('pAltura'), cond: +g('pCond') };
     const es = validar(d);
     if (es.length) { erro.textContent = es.join(' '); return; }
     await salvarVersao(api, d);
@@ -81,7 +82,7 @@ export function iniciarPerfil(api) {
     if (api.SIM || (await api.S.db.conf('boasVindas', false))) return;
     if (await api.S.db.get('perfis', api.S.autor)) { api.S.db.setConf('boasVindas', true); return; }
     const r = await api.escolher('Bem-vindo ao mapa da trilha', 'Crie seu perfil (fica só neste celular). Depois, toque em GPS e permita a localização. Para usar sem internet, instale pelo menu ⋮ do Chrome.', [{ texto: 'Criar meu perfil', valor: 'perfil' }, { texto: 'Depois', valor: null, classe: 'sec' }]);
-    api.S.db.setConf('boasVindas', true);
+    if (r !== 'perfil') api.S.db.setConf('boasVindas', true);   // "Criar" sem salvar: o convite volta na próxima abertura
     if (r === 'perfil') telaPerfil(api);
   })();
 }

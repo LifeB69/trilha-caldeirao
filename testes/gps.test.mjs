@@ -84,3 +84,10 @@ test('GPS ruidoso (σ 10 m) andando: quase nada recusado e sem atraso grande', (
   const fimX = xy(...ult)[0] - BASE[0];
   assert.ok(Math.abs(fimX - x) < 35, `atraso ${x - fimX}`);
 });
+
+test('subida lenta (0,6 m/s) com precisão de 20 m não vira parada falsa', () => {
+  const R = rng(21), f = new FiltroGps(), s = new Segmentador(), pts = [];
+  for (let t = 0, x = 0; t < 1200; t++, x += 0.6) pts.push(fix(x + R.normal() * 6, R.normal() * 6, 20, t * 1000));
+  const ev = andar(f, s, pts);
+  assert.equal(ev.filter((e) => e.tipo === 'parada').length, 0, JSON.stringify(ev.filter((e) => e.tipo === 'parada').slice(0, 2)));
+});

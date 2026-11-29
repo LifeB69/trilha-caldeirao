@@ -1,5 +1,5 @@
 // Mapa em canvas: linhas da trilha, posição, giro e gestos (arrastar, pinça, girar com dois dedos).
-import { xy } from '../nucleo/geo.js';
+import { xy, difAng } from '../nucleo/geo.js';
 
 const TEMAS = {
   escuro: { fundo: '#0f1311', agua: '#2f6db5', alt: '#7d847c', princ: '#ff8a3d', desc: '#38c6ff', rastro: '#ff4d6d', texto: '#f2efe6', halo: '#0f1311', curva: '#ffd166', eu: '#4cc9f0', prec: 'rgba(76,201,240,.18)' },
@@ -151,7 +151,7 @@ export function criarMapa(canvas, trilha) {
     } else if (ini.tipo === 2 && ptrs.size === 2) {
       const [d, a] = sep();
       cam.esc = Math.max(0.01, Math.min(20, ini.esc * d / ini.d));
-      const dg = a - ini.a;
+      const dg = difAng(ini.a, a);                    // dá a volta em ±180° (senão 1 px vira giro de 359°)
       if (Math.abs(dg) > 15 || ini.girando) { ini.girando = true; cam.giro = (ini.giro - dg + 360) % 360; emitir('giroManual', cam.giro); }
       const w = mundo(meio()); cam.x += ini.mundo[0] - w[0]; cam.y += ini.mundo[1] - w[1];
       emitir('gesto'); agendar();

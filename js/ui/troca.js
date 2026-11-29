@@ -58,7 +58,7 @@ async function lerQr(api) {
     return;
   }
   let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); }
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } }); }
   catch { api.escolher('Câmera bloqueada', 'Libere a câmera para este site: cadeado ao lado do endereço → Permissões → Câmera → Permitir.', [{ texto: 'Entendi', valor: 1 }]); return; }
   const v = el('video', { class: 'cam', playsinline: '', muted: '' }), info = el('p', { style: 'font-weight:700' }, 'Procurando o QR…');
   abrirTela('Ler dados de outro', v, info, el('p', { class: 'sub' }, 'Aponte para o QR na tela do outro celular. Pode demorar alguns segundos por parte.'));
@@ -102,7 +102,7 @@ function telaTroca(api) {
 }
 
 const FAIXAS_TXT = { plano: 'plano', sub: 'subida', sforte: 'subida forte', desc: 'descida', dforte: 'descida forte' };
-const hm = (s) => `${Math.floor(s / 3600)}h${String(Math.round((s % 3600) / 60)).padStart(2, '0')}`;
+const hm = (s) => { const m = Math.round(s / 60); return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`; };
 const kmTxt = (m) => (m / 1000).toFixed(1).replace('.', ',') + ' km';
 
 async function telaGrupo(api) {
@@ -113,7 +113,7 @@ async function telaGrupo(api) {
   const blocos = [];
   if (r.ranking.length) {
     const t = el('table', {}, el('tr', {}, el('th', {}, '#'), el('th', {}, 'Quem'), el('th', {}, 'Esforço'), el('th', {}, 'Energia')));
-    r.ranking.forEach((x, i) => t.append(el('tr', {}, el('td', {}, String(i + 1)), el('td', {}, x.apelido + (x.empateCom.length ? ' (empate)' : ''), ' ', selo(x.fonte, r.pessoas.find((p) => p.autor === x.autor)?.estimadoPor)), el('td', {}, `${Math.round(x.relativo * 100)} %`), el('td', {}, `${Math.round(x.kJ / 4.184)} kcal`))));
+    r.ranking.forEach((x, i) => t.append(el('tr', {}, el('td', {}, String(i + 1)), el('td', {}, x.apelido + (x.empateCom.length ? ' (empate)' : ''), ' ', selo(r.pessoas.find((p) => p.autor === x.autor)?.fonte || x.fonte, r.pessoas.find((p) => p.autor === x.autor)?.estimadoPor || '—')), el('td', {}, x.relativo >= 1 ? '≥ 100 %' : `${Math.round(x.relativo * 100)} %`), el('td', {}, `${Math.round(x.kJ / 4.184)} kcal`))));
     blocos.push(el('h3', {}, 'Ranking de esforço'), t, el('p', { class: 'sub' }, 'Esforço = quanto do fôlego máximo estimado de cada um a caminhada pediu, em média (depende de idade, peso, altura e condicionamento do perfil). Diferenças menores que 15 % = empate. Energia é estimativa (±25 %).'));
   } else blocos.push(el('p', {}, 'Ainda não há caminhada com números para comparar.'));
   for (const p of r.pessoas) {

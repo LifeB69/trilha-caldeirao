@@ -32,14 +32,14 @@ export function resumoGrupo({ eu, perfis, caminhadas }) {
   const pessoas = [];
   for (const p of perfis) {
     const v = ultimaVersao(p); if (!v) continue;
-    const proprias = doDia.filter((c) => c.autor === p.autor);
+    const proprias = doDia.filter((c) => c.autor === p.autor && (c.trechos || []).length);   // sem trechos não dá para medir
     const base = proprias.length ? proprias : (p.autor !== eu && comGente ? minhas : []);
     const trechos = base.flatMap((c) => c.trechos || []);
     pessoas.push({
       autor: p.autor, apelido: v.apelido, perfil: v, via: p.via,
       fonte: proprias.length ? 'medido' : base.length ? 'estimado' : null,
       estimadoPor: !proprias.length && base.length ? (meu ? meu.apelido : 'este celular') : null,
-      distancia: trechos.reduce((s, x) => s + x.d, 0),
+      distancia: proprias.length && proprias.every((c) => c.estado && c.estado.distancia) ? Math.round(proprias.reduce((s, c) => s + c.estado.distancia, 0)) : trechos.reduce((s, x) => s + x.d, 0),
       movimento: trechos.reduce((s, x) => s + x.t, 0),
       paradas: base.reduce((s, c) => s + (c.paradas || []).length, 0),
       tempoParado: base.reduce((s, c) => s + (c.paradas || []).reduce((a, x) => a + x.dur, 0), 0),

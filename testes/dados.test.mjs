@@ -109,3 +109,10 @@ test('toda curva tem tipo; bifurcações em número razoável', () => {
   const n = P.curvas.filter((x) => x.tipo === 'bifurcacao').length;
   assert.ok(n >= 3 && n <= 45, `bifurcacoes=${n}`);
 });
+
+test('A9 antiga aparece no aviso da bifurcação e a curva da 2ª junção avisa o outro caminho', () => {
+  const b = P.curvas.find((x) => x.tipo === 'bifurcacao' && x.d > 3880 && x.d < 4120);
+  assert.match(b.ramo, /antigo/i, b.ramo);
+  const c = P.curvas.find((x) => x.tipo === 'curva' && x.d > 4250 && x.d < 4330);
+  assert.ok(c && c.ramo && /antigo/i.test(c.ramo), JSON.stringify(c));
+});

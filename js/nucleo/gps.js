@@ -44,7 +44,8 @@ export class Segmentador {
 
   push(q) {
     const ev = [];
-    const R = Math.max(15, 2 * q.acc);
+    const R = Math.max(15, 2 * q.acc);                 // para ENCERRAR uma parada (histerese)
+    const R0 = Math.max(15, q.acc);                    // para COMEÇAR: menor, senão subida lenta vira parada
     if (this.ult && (q.t - this.ult.t) / 1000 > BURACO) {
       if (this.parada) ev.push(this.#fimParada());
       this.ini = q; this.cand = q; this.ult = q;
@@ -58,7 +59,7 @@ export class Segmentador {
       this.ult = q;
       return ev;
     }
-    if (dxy(q.p, this.cand.p) > R) this.cand = q;
+    if (dxy(q.p, this.cand.p) > R0) this.cand = q;
     else if ((q.t - this.cand.t) / 1000 >= 60) {
       this.parada = { p: this.cand.p, inicio: this.cand.t, fim: q.t };
       this.ult = q;

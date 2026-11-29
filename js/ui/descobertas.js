@@ -5,7 +5,7 @@ import { lerGpx, gerarGpx, Processador } from '../nucleo/processar.js';
 import { FiltroGps } from '../nucleo/gps.js';
 import { Aprendiz, Paradas, EstadoCansaco, kPerfil, vBase } from '../nucleo/ritmo.js';
 import { compactarRastro } from '../nucleo/pacote.js';
-import { dist, comprimentoCum, xy, ll } from '../nucleo/geo.js';
+import { dist, comprimentoCum, xy, ll, reamostrar } from '../nucleo/geo.js';
 import { el, abrirTela, fecharMenu, registrarItem, compartilharOuBaixar, pedirTexto } from './telas.js';
 
 const comp = (pts) => comprimentoCum(pts).at(-1) || 0;
@@ -40,7 +40,7 @@ export async function novoTrecho(api, pts, { silencioso = false } = {}) {
   if (perto && perto.m < 60) partes = juntar(perto.d.pts, pts, 1).separados;
   for (const parte of partes) {
     const n = S.descobertas.length + 1, agora = Date.now();
-    const reg = { id: crypto.randomUUID(), nome: `Descoberta ${n}`, autor: S.autor, criado: agora, alterado: agora, passagens: 1, pts: parte.map((p) => [+p[0].toFixed(6), +p[1].toFixed(6)]) };
+    const reg = { id: crypto.randomUUID(), nome: `Descoberta ${n}`, autor: S.autor, criado: agora, alterado: agora, passagens: 1, pts: reamostrar(parte, 5).map((p) => [+p[0].toFixed(6), +p[1].toFixed(6)]) };
     await S.db.put('descobertas', reg); S.descobertas.push(reg);
     if (!silencioso) api.aviso(`${reg.nome} guardada (${km(comp(reg.pts))}). Dê um nome no menu.`);
   }
@@ -84,7 +84,9 @@ async function importar(api) {
     api.aviso('Processando o GPX…', 2000);
     const perfil = await api.perfilAtual();
     const cam = { id: crypto.randomUUID(), autor: S.autor, importada: true, nomeArquivo: f.name.slice(0, 60), inicio: pts[0][2], fim: pts.at(-1)[2], emCurso: false, pessoas, perfil, trechos: [], paradas: [] };
-    const aprendiz = new Aprendiz({ kPerfil: kPerfil(perfil) }), paradas = new Paradas(), est = new EstadoCansaco();
+    // começa do que já foi aprendido (última caminhada minha com o mesmo número de pessoas), não do zero
+    const ant = (await S.db.todos('caminhadas')).filter((c) => c.autor === S.autor && !c.emCurso && c.pessoas === pessoas && c.estado && c.estado.aprendiz).sort((a, b) => (b.fim || 0) - (a.fim || 0))[0];
+    const aprendiz = ant ? new Aprendiz({ estado: structuredClone(ant.estado.aprendiz) }) : new Aprendiz({ kPerfil: kPerfil(perfil) }), paradas = new Paradas(), est = new EstadoCansaco();
     const proc = new Processador({ linha: S.linha, relevo: S.relevo, aprendiz, paradas, est, trechos: cam.trechos, listaParadas: cam.paradas });
     const filtro = new FiltroGps(), det = new Detector(), novos = [], rastro = [];
     const temTempo = pts.every((p) => Number.isFinite(p[2]));
@@ -96,7 +98,7 @@ async function importar(api) {
       const sit = situacao({ linha: S.linha, alternativas: S.alts, descobertas: S.descLinhas, p: r.p, acc: 8, d });
       d = sit.d; rastro.push([r.p[0], r.p[1], t]);
       if (temTempo) proc.push({ p: r.p, t, acc: 8, d: filtro.distancia }, d);
-      const ev = det.push(r.p, sit.perto ? sit.perto.dist : sit.dist); if (ev) novos.push(ev.pts);
+      if (sit.dist <= 1000) { const ev = det.push(r.p, sit.perto ? sit.perto.dist : sit.dist, 8); if (ev) novos.push(ev.pts); }
     });
     const evf = det.fechar(); if (evf) novos.push(evf.pts);
     if (temTempo) proc.fechar(pts.at(-1)[2]);
@@ -123,9 +125,9 @@ export async function iniciarDescobertas(api) {
     const dd = S.descobertas.find((x) => x.id === fim.id);
     if (dd && comp(fim.pts) >= 0.6 * comp(dd.pts)) novoTrecho(api, fim.pts);
   };
-  S.ganchos.posicao.push(({ p, sit }) => {
-    if (!S.cam || !sit) return;
-    const ev = det.push(p, sit.perto ? sit.perto.dist : sit.dist);
+  S.ganchos.posicao.push(({ p, acc, sit }) => {
+    if (!S.cam || !sit || sit.dist > 1000) return;     // longe da trilha (rua, cidade) não é descoberta
+    const ev = det.push(p, sit.perto ? sit.perto.dist : sit.dist, acc);
     if (ev) novoTrecho(api, ev.pts);
     fimPassagem(pass.push(p, sit.perto && sit.perto.tipo === 'descoberta' ? sit.perto.id : null));
   });

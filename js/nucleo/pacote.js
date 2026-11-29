@@ -79,16 +79,22 @@ export function partir(str, tamanho = 600) {
 }
 
 export class Juntador {
-  constructor() { this.id = null; this.n = 0; this.partes = new Map(); }
+  constructor() { this.pacotes = new Map(); }          // id → {n, partes}; vários celulares podem aparecer na câmera
   add(parte) {
     const m = /^TR1\/([0-9A-Z]+)\/(\d+)\/(\d+)\/([\s\S]*)$/.exec(parte || '');
-    if (!m) return { erro: 'nao_e_trilha', faltam: this.n ? this.n - this.partes.size : null };
-    const [, id, i, n] = m;
-    if (id !== this.id) { this.id = id; this.n = +n; this.partes = new Map(); }
-    this.partes.set(+i, m[4]);
-    const faltam = this.n - this.partes.size;
-    if (faltam > 0) return { faltam, total: this.n };
-    let s = ''; for (let k = 1; k <= this.n; k++) s += this.partes.get(k);
-    return { faltam: 0, total: this.n, completo: s };
+    if (!m) return { erro: 'nao_e_trilha', ...this.#melhor() };
+    const id = m[1], i = +m[2], n = +m[3];
+    if (!(n >= 1) || i < 1 || i > n) return this.#melhor();
+    let pk = this.pacotes.get(id);
+    if (!pk || pk.n !== n) { pk = { n, partes: new Map() }; this.pacotes.set(id, pk); }
+    pk.partes.set(i, m[4]);
+    if (pk.partes.size < n) return { ...this.#melhor(), id };
+    let s = ''; for (let k = 1; k <= n; k++) s += pk.partes.get(k);
+    return { faltam: 0, total: n, completo: s };
+  }
+  // progresso do pacote com mais partes lidas
+  #melhor() {
+    let b = null; for (const pk of this.pacotes.values()) if (!b || pk.partes.size > b.partes.size) b = pk;
+    return b ? { faltam: b.n - b.partes.size, total: b.n } : { faltam: null, total: null };
   }
 }

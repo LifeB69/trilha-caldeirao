@@ -71,3 +71,18 @@ test('passagem: trocar de descoberta fecha a anterior; sem descoberta não entre
   assert.equal(r.id, 'd1');
   assert.equal(new Passagem().push(P(0, 0), null), null);
 });
+
+test('andando a 20 m da linha, um único ponto a 26 m não cria descoberta', () => {
+  const d = new Detector(); let n = 0;
+  for (let x = 0; x <= 40; x += 5) if (d.push(P(x, 0), 2)) n++;
+  for (let x = 40; x <= 240; x += 5) if (d.push(P(x, 20), x === 140 ? 26 : 20)) n++;
+  for (let x = 240; x <= 280; x += 5) if (d.push(P(x, 0), 2)) n++;
+  assert.equal(n, 0);
+});
+
+test('com precisão ruim, desvio aparente de 30 m não cria descoberta', () => {
+  const d = new Detector(); let n = 0;
+  for (let x = 0; x <= 200; x += 5) if (d.push(P(x, 30), 30, 20)) n++;
+  if (d.push(P(205, 0), 2, 20)) n++;
+  assert.equal(n, 0);
+});
