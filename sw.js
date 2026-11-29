@@ -1,12 +1,12 @@
 // Guarda o app inteiro para abrir sem internet. Versão nova só assume quando o usuário toca em "Usar agora".
 // SUBIR OS DOIS A CADA PUBLICAÇÃO (o app mostra no menu)
-const NUMERO = '2.4', PUBLICADA = '2026-11-28 23:10';
+const NUMERO = '2.5', PUBLICADA = '2026-11-29 03:00';
 const VERSAO = 'trilha-v' + NUMERO;
 const ARQUIVOS = [
   './', 'index.html', 'app.css', 'manifest.json',
   'js/ui/app.js', 'js/ui/mapa.js', 'js/ui/armazem.js', 'js/ui/dialogo.js', 'js/ui/telas.js', 'js/ui/perfil.js', 'js/ui/descobertas.js', 'js/ui/troca.js', 'vendor/lean-qr.mjs',
   'js/nucleo/geo.js', 'js/nucleo/relevo.js', 'js/nucleo/rota.js', 'js/nucleo/gps.js', 'js/nucleo/ritmo.js',
-  'js/nucleo/esforco.js', 'js/nucleo/descoberta.js', 'js/nucleo/pacote.js', 'js/nucleo/processar.js', 'js/nucleo/grupo.js',
+  'js/nucleo/esforco.js', 'js/nucleo/descoberta.js', 'js/nucleo/pacote.js', 'js/nucleo/processar.js', 'js/nucleo/grupo.js', 'js/nucleo/continuar.js',
   'dados/trilha.json', 'dados/relevo.json',
   'icones/icone-192.png', 'icones/icone-512.png',
   'v1/index.html', 'arquivos/trilha-caldeirao-genipapo.gpx',

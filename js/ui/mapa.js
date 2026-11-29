@@ -20,6 +20,7 @@ export function criarMapa(canvas, trilha) {
   let cam = { x: 0, y: 0, esc: 0.1, giro: 0 };          // esc = px de tela (CSS) por metro; giro = rumo que fica para cima
   let camadas = { descobertas: [], rastro: [], eu: null, destaque: null, travessia: null };
   let tema = TEMAS.escuro, seguir = false, dpr = 1, wCss = 0, hCss = 0, pendente = false;
+  const cacheR = { xy: null, prim: null, n: 0 };
   const ouvintes = {};
   const emitir = (e, v) => (ouvintes[e] || []).forEach((f) => f(v));
 
@@ -72,7 +73,14 @@ export function criarMapa(canvas, trilha) {
     }
     if (camadas.travessia) linha(W(camadas.travessia), tema.princ, 6);
     for (const d of camadas.descobertas) linha(d.xy || (d.xy = W(d.pts)), tema.desc, 5);
-    if (camadas.rastro.length > 1) linha(W(camadas.rastro), tema.rastro, 2);
+    if (camadas.rastro.length > 1) {
+      // projeta só os pontos novos (o rastro só cresce; se mudou o começo, refaz)
+      const r = camadas.rastro;
+      if (!cacheR.xy || r[0] !== cacheR.prim || r.length < cacheR.n) { cacheR.xy = W(r); cacheR.prim = r[0]; }
+      else for (let i = cacheR.n; i < r.length; i++) cacheR.xy.push(xy(r[i][0], r[i][1]));
+      cacheR.n = r.length;
+      linha(cacheR.xy, tema.rastro, 2);
+    }
     // curvas
     for (const c of base.curvas) {
       const s = tela(c.xy), dest = camadas.destaque === c.id;
