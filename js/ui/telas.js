@@ -6,6 +6,7 @@ const el = (tag, attrs = {}, ...filhos) => {
   return e;
 };
 export { el };
+import { montarBackup, gpxDasCaminhadas, nomeBackup } from '../nucleo/backup.js';
 
 let menu;
 export function fecharMenu() { menu ||= document.getElementById('menu'); menu.hidden = true; menu.replaceChildren(); }
@@ -32,6 +33,7 @@ export async function montarMenu(api) {
     el('button', { onclick: () => ajuda(api) }, 'Ajuda: como usar'),
     el('button', { onclick: () => { api.aplicarTema(api.S.tema === 'claro' ? 'escuro' : 'claro'); api.S.db.setConf('tema', api.S.tema); fecharMenu(); } }, api.S.tema === 'claro' ? 'Tema escuro (gasta menos bateria)' : 'Tema claro (melhor no sol forte)'),
     ...(api.S.cam ? [el('button', { onclick: async () => { fecharMenu(); const v = await api.escolher('Encerrar a caminhada?', 'Ela fica guardada e ensina o ritmo para a próxima.', [{ texto: 'Encerrar', valor: 1 }, { texto: 'Cancelar', valor: null, classe: 'sec' }]); if (v) api.encerrarCaminhada(); } }, 'Encerrar caminhada')] : []),
+    el('button', { onclick: () => exportarTudo(api) }, 'Exportar tudo (backup: JSON + GPX)'),
     el('button', { onclick: () => apagar(api) }, 'Apagar meus dados deste celular'),
   );
 }
@@ -55,6 +57,29 @@ function ajuda(api) {
     el('p', {}, el('a', { href: 'teste/' }, 'Teste do celular'), ' · ', el('a', { href: 'v1/index.html' }, 'Mapa antigo (versão 1)'), ' · ', el('a', { href: 'arquivos/trilha-caldeirao-genipapo.gpx', download: '' }, 'Trilha em GPX')),
     el('p', {}, 'Para ver funcionando sem sair de casa: ', el('a', { href: '?sim=1' }, 'abrir em modo simulação'), '.'),
   );
+}
+
+// Exportar tudo: cópia fiel de todas as lojas (JSON) + rastro de cada caminhada (GPX). Só lê; não muda nada.
+async function exportarTudo(api) {
+  fecharMenu();
+  try {
+    if (api.S.cam) await api.salvar();
+    const db = api.S.db, lojas = {};
+    for (const l of ['perfis', 'caminhadas', 'descobertas', 'config']) lojas[l] = await db.todos(l);
+    const v = await api.versaoAtual(), nome = nomeBackup();
+    const json = new File([JSON.stringify(montarBackup({ lojas, versao: v ? v.numero : null }))], nome + '.json', { type: 'application/json' });
+    const gpx = new File([gpxDasCaminhadas(lojas.caminhadas)], nome + '.gpx', { type: 'application/gpx+xml' });
+    const n = lojas.caminhadas.length;
+    if (navigator.canShare && navigator.canShare({ files: [json, gpx] })) {
+      try { await navigator.share({ files: [json, gpx], title: nome }); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    for (const f of [json, gpx]) {
+      const url = URL.createObjectURL(f), a = el('a', { href: url, download: f.name });
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+    api.aviso(`Backup baixado (pasta Downloads): ${n} caminhada(s), JSON + GPX.`);
+  } catch (e) { api.aviso('Não consegui exportar: ' + (e && e.message || e)); }
 }
 
 async function apagar(api) {
