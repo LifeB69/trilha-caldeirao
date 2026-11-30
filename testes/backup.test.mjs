@@ -5,7 +5,7 @@ import { compactarRastro } from '../js/nucleo/pacote.js';
 
 const rastro = [[-16.2, -41.8, Date.UTC(2026, 10, 29, 9)], [-16.2001, -41.8002, Date.UTC(2026, 10, 29, 9, 1)]];
 const lojas = {
-  perfis: [{ id: 'p1', apelido: 'Caio' }],
+  perfis: [{ id: 'p1', apelido: 'Ana' }],
   caminhadas: [{ id: 'c1', autor: 'a', inicio: rastro[0][2], rastro: compactarRastro(rastro) }, { id: 'c2', autor: 'b', inicio: 0, rastro: [] }],
   descobertas: [{ id: 'd1', nome: 'Atalho' }],
   config: [{ id: 'tema', v: 'escuro' }],
